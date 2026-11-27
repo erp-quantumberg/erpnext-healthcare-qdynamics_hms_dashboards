@@ -30,6 +30,7 @@ class DoctorDashboard {
 			.doctor-page-header .page-title { display:none; }
 			.doctor-global-search { display:flex; align-items:center; grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; gap:9px; padding:0 13px; border:1px solid var(--doctor-line); border-radius:12px; background:#fff; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.doctor-page-header .standard-items-section { grid-column:3; justify-self:end; }
+			.doctor-user-trigger { display:grid; place-items:center; width:36px; height:36px; margin-left:8px; padding:0; border:0; border-radius:50%; color:#fff; background:linear-gradient(135deg,#8274c9,#d475a9); font:inherit; font-weight:700; cursor:pointer; }
 			.doctor-global-search svg { flex:none; }
 			.doctor-search-placeholder { flex:1; font-size:13px; }
 			.doctor-intro { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:21px; }
@@ -188,6 +189,48 @@ class DoctorDashboard {
 				<span class="doctor-search-placeholder">${__("Search or type a command")}</span>
 			</button>
 		`);
+		const fullName = frappe.boot?.user?.full_name || frappe.session?.user || __("there");
+		const initial = fullName.trim().charAt(0).toUpperCase() || "U";
+		const $trigger = $(`<button type="button" class="doctor-user-trigger" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${frappe.utils.escape_html(initial)}</button>`);
+		this.page.page_head.find(".standard-items-section").append($trigger);
+		new frappe.ui.Dropdown({
+			trigger: $trigger,
+			align: "end",
+			options: [
+				{
+					group: "",
+					options: [
+						{
+							label: __("Settings"),
+							icon: "settings",
+							onclick: () => {
+								frappe.require("user_settings_dialog.bundle.js")
+									.then(() => frappe.ui.show_user_settings("profile"))
+									.catch((error) => {
+										console.error("Doctor Dashboard: failed to load user settings.", error);
+										frappe.ui.toast({ message: __("Could not open Settings. Please refresh the page."), type: "error" });
+									});
+							},
+						},
+						{
+							label: __("Reload"),
+							icon: "rotate-ccw",
+							onclick: () => frappe.ui.toolbar.clear_cache(),
+						},
+					],
+				},
+				{
+					group: "",
+					options: [
+						{
+							label: __("Logout"),
+							icon: "log-out",
+							onclick: () => frappe.app.logout(),
+						},
+					],
+				},
+			],
+		});
 	}
 
 	bindEvents() {
