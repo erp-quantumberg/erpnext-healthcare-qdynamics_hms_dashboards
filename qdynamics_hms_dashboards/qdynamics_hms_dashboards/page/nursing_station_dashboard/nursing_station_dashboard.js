@@ -127,7 +127,7 @@ class NursingStationDashboard {
 					</div>
 				</section>
 				<section class="ns-kpis" aria-label="${__("Nursing station summary")}">
-					${this.kpi("wards", __("Wards"), "healthcare-service-unit", "bed", __("Inpatient service units"))}
+					${this.kpi("wards", __("Wards/Beds"), "healthcare-service-unit", "bed", __("Inpatient service units"))}
 					${this.kpi("nursingTasks", __("Nursing Tasks"), "nursing-task", "check", __("Tasks scheduled in range"))}
 					${this.kpi("patients", __("Patients"), "patient", "patient", __("Registered in selected range"))}
 					${this.kpi("checklists", __("Admission / Discharge"), "nursing-checklist-template", "clipboard", __("Enabled checklist templates"))}
