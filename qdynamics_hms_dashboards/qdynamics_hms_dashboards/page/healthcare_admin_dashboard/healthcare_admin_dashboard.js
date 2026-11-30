@@ -67,6 +67,7 @@ class HealthcareAdminDashboard {
 			.hms-header-search { grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; margin:0; }
 			.hms-dashboard-header .standard-items-section { grid-column:3; justify-self:end; }
 			.hms-user-trigger { display:grid; place-items:center; width:36px; height:36px; margin-left:8px; padding:0; border:0; border-radius:50%; color:#fff; background:linear-gradient(135deg,#8274c9,#d475a9); font:inherit; font-weight:700; cursor:pointer; }
+			.hms-user-trigger.dropdown-toggle::after { display:none; }
 			.hms-search-placeholder { flex:1; color:#8d8a9c; font-size:13px; }
 			.hms-top-actions { gap:18px; }
 			.hms-icon-button { display:grid; place-items:center; position:relative; width:38px; height:38px; border:1px solid var(--hms-line); border-radius:50%; color:#56536b; background:white; cursor:pointer; }
@@ -209,45 +210,33 @@ class HealthcareAdminDashboard {
 		this.page.page_head.find(".page-title").after($search);
 		const fullName = this.fullName();
 		const initial = fullName.trim().charAt(0).toUpperCase() || "U";
-		const $trigger = $(`<button type="button" class="hms-user-trigger" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${frappe.utils.escape_html(initial)}</button>`);
-		this.page.page_head.find(".standard-items-section").append($trigger);
-		new frappe.ui.Dropdown({
-			trigger: $trigger,
-			align: "end",
-			options: [
-				{
-					group: "",
-					options: [
-						{
-							label: __("Settings"),
-							icon: "settings",
-							onclick: () => {
-								frappe.require("user_settings_dialog.bundle.js")
-									.then(() => frappe.ui.show_user_settings("profile"))
-									.catch((error) => {
-										console.error("Healthcare Admin Dashboard: failed to load user settings.", error);
-										frappe.ui.toast({ message: __("Could not open Settings. Please refresh the page."), type: "error" });
-									});
-							},
-						},
-						{
-							label: __("Reload"),
-							icon: "rotate-ccw",
-							onclick: () => frappe.ui.toolbar.clear_cache(),
-						},
-					],
-				},
-				{
-					group: "",
-					options: [
-						{
-							label: __("Logout"),
-							icon: "log-out",
-							onclick: () => frappe.app.logout(),
-						},
-					],
-				},
-			],
+		const $userMenu = $(`
+			<div class="dropdown">
+				<button type="button" class="hms-user-trigger dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${frappe.utils.escape_html(initial)}</button>
+				<div class="dropdown-menu dropdown-menu-right">
+					<button type="button" class="dropdown-item" data-user-menu-action="settings">${__("Settings")}</button>
+					<button type="button" class="dropdown-item" data-user-menu-action="reload">${__("Reload")}</button>
+					<div class="dropdown-divider"></div>
+					<button type="button" class="dropdown-item" data-user-menu-action="logout">${__("Logout")}</button>
+				</div>
+			</div>
+		`);
+		this.page.page_head.find(".standard-items-section").append($userMenu);
+		$userMenu.find(".dropdown-toggle").dropdown();
+		$userMenu.on("click", "[data-user-menu-action]", (event) => {
+			const action = event.currentTarget.dataset.userMenuAction;
+			if (action === "settings") {
+				frappe.require("user_settings_dialog.bundle.js")
+					.then(() => frappe.ui.show_user_settings("profile"))
+					.catch((error) => {
+						console.error("Healthcare Admin Dashboard: failed to load user settings.", error);
+						frappe.ui.toast({ message: __("Could not open Settings. Please refresh the page."), type: "error" });
+					});
+			} else if (action === "reload") {
+				frappe.ui.toolbar.clear_cache();
+			} else if (action === "logout") {
+				frappe.app.logout();
+			}
 		});
 	}
 
