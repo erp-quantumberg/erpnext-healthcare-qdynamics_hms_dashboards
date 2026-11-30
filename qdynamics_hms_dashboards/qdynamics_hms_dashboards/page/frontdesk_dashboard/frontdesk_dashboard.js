@@ -116,9 +116,16 @@ class FrontdeskDashboard {
 				.fd-kpi { min-height:112px; padding:13px; }
 				.fd-kpi-label { font-size:11px; }
 				.fd-kpi-value { font-size:23px; }
-				.fd-kpi-icon { width:33px; height:33px; }
+				.fd-kpi-icon { width:33px; height:33px; border-radius:50%; }
 				.fd-panel { padding:15px; }
 				.fd-operations { grid-template-columns:1fr; gap:11px; }
+			}
+			@media(max-width:650px) {
+				.page-head .fd-page-header { display:flex!important; gap:4px; }
+				.fd-page-header .standard-items-section { display:flex; flex:0 0 auto; align-items:center; flex-wrap:nowrap; gap:0; }
+				.fd-page-header .standard-items-section .page-actions { flex:0 0 auto; width:auto; max-width:none; }
+				.fd-global-search { flex:1 1 0; width:auto; min-width:0; max-width:none; }
+				.fd-search-placeholder { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 			}
 			@media(max-width:380px) { .fd-kpis { grid-template-columns:1fr; } }
 		`;

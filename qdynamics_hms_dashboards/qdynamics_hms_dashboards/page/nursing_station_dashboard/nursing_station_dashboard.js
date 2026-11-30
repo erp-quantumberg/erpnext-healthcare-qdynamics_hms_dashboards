@@ -115,9 +115,16 @@ class NursingStationDashboard {
 				.ns-kpi { min-height:112px; padding:13px; }
 				.ns-kpi-label { font-size:11px; }
 				.ns-kpi-value { font-size:23px; }
-				.ns-kpi-icon { width:33px; height:33px; }
+				.ns-kpi-icon { width:33px; height:33px; border-radius:50%; }
 				.ns-operations { grid-template-columns:1fr; gap:11px; }
 				.ns-card { padding:15px; }
+			}
+			@media(max-width:650px) {
+				.page-head .ns-page-header { display:flex!important; gap:4px; }
+				.ns-page-header .standard-items-section { display:flex; flex:0 0 auto; align-items:center; flex-wrap:nowrap; gap:0; }
+				.ns-page-header .standard-items-section .page-actions { flex:0 0 auto; width:auto; max-width:none; }
+				.ns-global-search { flex:1 1 0; width:auto; min-width:0; max-width:none; }
+				.ns-search-placeholder { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 			}
 			@media(max-width:380px) { .ns-kpis,.ns-quick-links { grid-template-columns:1fr; } }
 		`;
