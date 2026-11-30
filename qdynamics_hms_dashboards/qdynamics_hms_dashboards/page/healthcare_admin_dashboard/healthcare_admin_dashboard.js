@@ -329,11 +329,21 @@ class HealthcareAdminDashboard {
 		$main.on("click", ".hms-notifications", () => frappe.set_route("List", "Notification Log"));
 		$head.on("click", ".hms-header-search", () => {
 			const awesomeBar = frappe.app?.awesome_bar;
-			if (!awesomeBar) {
-				this.showStatus(__("Frappe global search is not available."));
+			if (awesomeBar?.open) {
+				awesomeBar.open();
 				return;
 			}
-			awesomeBar.open();
+			let searchDialog = frappe.searchdialog?.search;
+			if (!searchDialog && frappe.search?.SearchDialog) {
+				searchDialog = new frappe.search.SearchDialog();
+				frappe.provide("frappe.searchdialog");
+				frappe.searchdialog.search = searchDialog;
+			}
+			if (searchDialog?.init_search) {
+				searchDialog.init_search("", "global_search");
+				return;
+			}
+			this.showStatus(__("Frappe global search is not available."));
 		});
 	}
 
