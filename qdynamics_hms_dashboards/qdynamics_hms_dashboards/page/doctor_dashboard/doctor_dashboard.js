@@ -28,7 +28,7 @@ class DoctorDashboard {
 			.doctor-dashboard * { box-sizing:border-box; }
 			.page-head .doctor-page-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:0!important; align-items:center; }
 			.doctor-page-header .page-title { display:none; }
-			.doctor-global-search { display:flex; align-items:center; grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; gap:9px; padding:0 13px; border:1px solid var(--doctor-line); border-radius:12px; background:#fff; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
+			.doctor-global-search { display:flex; align-items:center; grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; gap:9px; padding:0 13px; border:1px solid #ecebf2; border-radius:12px; background:#fff; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.doctor-page-header .standard-items-section { grid-column:3; justify-self:end; }
 			.doctor-user-trigger { display:grid; place-items:center; width:40px; height:40px; margin-left:8px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
 			.doctor-user-trigger.dropdown-toggle::after { display:none; }

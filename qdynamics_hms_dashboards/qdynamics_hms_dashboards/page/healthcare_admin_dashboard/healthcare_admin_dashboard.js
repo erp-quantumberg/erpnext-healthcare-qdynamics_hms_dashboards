@@ -62,9 +62,9 @@ class HealthcareAdminDashboard {
 			.hms-brand-mark { display:grid; place-items:center; width:36px; height:36px; color:white; border-radius:11px; background:linear-gradient(105deg,#453D89,#C8499A); font-size:20px; font-weight:800; }
 			.hms-search-wrap { display:flex; align-items:center; flex:1; max-width:490px; gap:9px; padding:0 13px; height:30px; border:1px solid var(--hms-line); border-radius:12px; background:white; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.hms-search-wrap { --hms-line:#ecebf2; --hms-ink:#26243a; }
-			.hms-dashboard-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:3px; }
+			.page-head .hms-dashboard-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:0!important; align-items:center; }
 			.hms-dashboard-header .page-title { display:none; }
-			.hms-header-search { grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; margin:0; }
+			.hms-header-search { grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; margin:0; }
 			.hms-dashboard-header .standard-items-section { grid-column:3; justify-self:end; }
 			.hms-user-trigger { display:grid; place-items:center; width:40px; height:40px; margin-left:8px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
 			.hms-user-trigger.dropdown-toggle::after { display:none; }
