@@ -30,8 +30,10 @@ class DoctorDashboard {
 			.doctor-page-header .page-title { display:none; }
 			.doctor-global-search { display:flex; align-items:center; grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; gap:9px; padding:0 13px; border:1px solid var(--doctor-line); border-radius:12px; background:#fff; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.doctor-page-header .standard-items-section { grid-column:3; justify-self:end; }
-			.doctor-user-trigger { display:grid; place-items:center; width:36px; height:36px; margin-left:8px; padding:0; border:0; border-radius:50%; color:#fff; background:linear-gradient(135deg,#8274c9,#d475a9); font:inherit; font-weight:700; cursor:pointer; }
+			.doctor-user-trigger { display:grid; place-items:center; width:40px; height:40px; margin-left:8px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
 			.doctor-user-trigger.dropdown-toggle::after { display:none; }
+			.doctor-user-dropdown .dropdown-menu { width:160px; min-width:160px; }
+			.doctor-user-dropdown .dropdown-menu .doctor-user-menu-item { display:grid!important; grid-template-columns:16px minmax(0,1fr); align-items:center; justify-content:start!important; gap:8px; text-align:left!important; }
 			.doctor-global-search svg { flex:none; }
 			.doctor-search-placeholder { flex:1; font-size:13px; }
 			.doctor-intro { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:21px; }
@@ -190,16 +192,17 @@ class DoctorDashboard {
 				<span class="doctor-search-placeholder">${__("Search or type a command")}</span>
 			</button>
 		`);
-		const fullName = frappe.boot?.user?.full_name || frappe.session?.user || __("there");
-		const initial = fullName.trim().charAt(0).toUpperCase() || "U";
+		const user = frappe.boot?.user || {};
+		const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ") || frappe.session?.user_fullname || __("User");
+		const avatar = frappe.avatar(frappe.session?.user, "avatar-medium", fullName);
 		const $userMenu = $(`
-			<div class="dropdown">
-				<button type="button" class="doctor-user-trigger dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${frappe.utils.escape_html(initial)}</button>
+			<div class="dropdown doctor-user-dropdown">
+				<button type="button" class="doctor-user-trigger dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${avatar}</button>
 				<div class="dropdown-menu dropdown-menu-right">
-					<button type="button" class="dropdown-item" data-user-menu-action="settings">${__("Settings")}</button>
-					<button type="button" class="dropdown-item" data-user-menu-action="reload">${__("Reload")}</button>
+					<button type="button" class="dropdown-item doctor-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
+					<button type="button" class="dropdown-item doctor-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
 					<div class="dropdown-divider"></div>
-					<button type="button" class="dropdown-item" data-user-menu-action="logout">${__("Logout")}</button>
+					<button type="button" class="dropdown-item doctor-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
 			</div>
 		`);

@@ -66,8 +66,10 @@ class HealthcareAdminDashboard {
 			.hms-dashboard-header .page-title { display:none; }
 			.hms-header-search { grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; margin:0; }
 			.hms-dashboard-header .standard-items-section { grid-column:3; justify-self:end; }
-			.hms-user-trigger { display:grid; place-items:center; width:36px; height:36px; margin-left:8px; padding:0; border:0; border-radius:50%; color:#fff; background:linear-gradient(135deg,#8274c9,#d475a9); font:inherit; font-weight:700; cursor:pointer; }
+			.hms-user-trigger { display:grid; place-items:center; width:40px; height:40px; margin-left:8px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
 			.hms-user-trigger.dropdown-toggle::after { display:none; }
+			.hms-user-dropdown .dropdown-menu { width:160px; min-width:160px; }
+			.hms-user-dropdown .dropdown-menu .hms-user-menu-item { display:grid!important; grid-template-columns:16px minmax(0,1fr); align-items:center; justify-content:start!important; gap:8px; text-align:left!important; }
 			.hms-search-placeholder { flex:1; color:#8d8a9c; font-size:13px; }
 			.hms-top-actions { gap:18px; }
 			.hms-icon-button { display:grid; place-items:center; position:relative; width:38px; height:38px; border:1px solid var(--hms-line); border-radius:50%; color:#56536b; background:white; cursor:pointer; }
@@ -209,15 +211,15 @@ class HealthcareAdminDashboard {
 		this.page.page_head.find(".page-head-content").addClass("hms-dashboard-header");
 		this.page.page_head.find(".page-title").after($search);
 		const fullName = this.fullName();
-		const initial = fullName.trim().charAt(0).toUpperCase() || "U";
+		const avatar = frappe.avatar(frappe.session?.user, "avatar-medium", fullName);
 		const $userMenu = $(`
-			<div class="dropdown">
-				<button type="button" class="hms-user-trigger dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${frappe.utils.escape_html(initial)}</button>
+			<div class="dropdown hms-user-dropdown">
+				<button type="button" class="hms-user-trigger dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="${frappe.utils.escape_html(fullName)}" aria-label="${__("User menu")}: ${frappe.utils.escape_html(fullName)}">${avatar}</button>
 				<div class="dropdown-menu dropdown-menu-right">
-					<button type="button" class="dropdown-item" data-user-menu-action="settings">${__("Settings")}</button>
-					<button type="button" class="dropdown-item" data-user-menu-action="reload">${__("Reload")}</button>
+					<button type="button" class="dropdown-item hms-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
+					<button type="button" class="dropdown-item hms-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
 					<div class="dropdown-divider"></div>
-					<button type="button" class="dropdown-item" data-user-menu-action="logout">${__("Logout")}</button>
+					<button type="button" class="dropdown-item hms-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
 			</div>
 		`);
@@ -277,7 +279,8 @@ class HealthcareAdminDashboard {
 	}
 
 	fullName() {
-		return frappe.boot?.user?.full_name || frappe.session?.user || __("there");
+		const user = frappe.boot?.user || {};
+		return [user.first_name, user.last_name].filter(Boolean).join(" ") || frappe.session?.user_fullname || __("User");
 	}
 
 	setUser() {
@@ -287,7 +290,7 @@ class HealthcareAdminDashboard {
 		if (info.image) {
 			$avatar.html(`<img src="${frappe.utils.escape_html(info.image)}" alt="">`);
 		} else {
-			$avatar.text(this.fullName().trim().charAt(0).toUpperCase() || "U");
+			$avatar.text(frappe.get_abbr(this.fullName()));
 		}
 	}
 
