@@ -54,6 +54,19 @@ class HealthcareAdminDashboard {
 		const style = document.createElement("style");
 		style.id = "healthcare-admin-dashboard-styles";
 		style.textContent = `
+			.qdh-theme-toggle { display:flex; align-items:center; box-sizing:border-box; width:64px; height:34px; margin-left:8px; padding:3px; border:none; border-radius:999px; background:#cbd5e1; cursor:pointer; appearance:none; -webkit-appearance:none; transition:background-color .3s ease; }
+			.qdh-theme-toggle:focus-visible { outline:2px solid #f59e0b; outline-offset:3px; }
+			.qdh-theme-thumb { display:grid; place-items:center; width:28px; height:28px; flex:0 0 28px; border-radius:50%; background:#fff; color:#f59e0b; box-shadow:0 2px 4px rgba(0,0,0,.2); transition:transform .3s cubic-bezier(.4,0,.2,1),background-color .3s ease; }
+			.qdh-theme-icon { width:16px; height:16px; }
+			.qdh-theme-icon-moon { display:none; }
+			html[data-theme="dark"] .qdh-theme-toggle { background:#334155; }
+			html[data-theme="dark"] .qdh-theme-toggle:focus-visible { outline-color:#38bdf8; }
+			html[data-theme="dark"] .qdh-theme-thumb { transform:translateX(30px); background:#1e293b; color:#38bdf8; }
+			html[data-theme="dark"] .qdh-theme-icon-sun { display:none; }
+			html[data-theme="dark"] .qdh-theme-icon-moon { display:block; }
+			@media(prefers-reduced-motion:reduce) { .qdh-theme-toggle,.qdh-theme-thumb { transition:none; } }
+			html { scroll-behavior:smooth; }
+			@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 			.hms-dashboard { --hms-primary:#51448f; --hms-theme:var(--primary,var(--hms-primary)); --hms-ink:#26243a; --hms-muted:#77758a; --hms-line:#ecebf2; color:var(--hms-ink); padding:22px 26px 36px; background:#f7f7fb; min-height:calc(100vh - 120px); }
 			.hms-dashboard * { box-sizing:border-box; }
 			.hms-topbar,.hms-brand,.hms-top-actions,.hms-user,.hms-search-wrap,.hms-filter-row,.hms-presets,.hms-section-heading,.hms-action,.hms-alert { display:flex; align-items:center; }
@@ -86,10 +99,12 @@ class HealthcareAdminDashboard {
 			.hms-filter-row { flex-wrap:wrap; gap:10px; }
 			.hms-filter-row label { display:grid; gap:5px; color:#77758a; font-size:11px; font-weight:650; }
 			.hms-filter-row input { height:36px; min-width:145px; padding:0 9px; border:1px solid var(--hms-line); border-radius:8px; color:var(--hms-ink); font-size:12px; }
+			.hms-filter-row>.hms-button { transform:translateY(7px); }
 			.hms-button { height:36px; padding:0 14px; border:1px solid var(--hms-line); border-radius:8px; color:#56536b; background:white; font-size:12px; font-weight:650; cursor:pointer; }
 			.hms-button:hover { border-color:#cfc9e3; color:var(--hms-primary); }
 			.hms-button-primary { border-color:transparent; color:white; background:linear-gradient(105deg,#453D89,#C8499A); }
-			.hms-presets { flex-wrap:wrap; gap:6px; margin-left:auto; }
+			.hms-button.hms-button-primary:hover { color:white; }
+			.hms-presets { flex-wrap:wrap; gap:6px; margin-left:auto; transform:translateY(7px); }
 			.hms-preset { height:30px; padding:0 10px; border:1px solid transparent; border-radius:7px; color:#77758a; background:#f7f6fa; font-size:11px; cursor:pointer; }
 			.hms-preset:hover,.hms-preset.active { border-color:#ddd7f0; color:#51448f; background:#f2effa; }
 			.hms-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-bottom:22px; }
@@ -141,7 +156,7 @@ class HealthcareAdminDashboard {
 			.hms-action-cta { color:#51448f; font-size:10px; font-weight:700; white-space:nowrap; }
 			.hms-dashboard-status { margin:0 0 14px; color:#bd547a; font-size:12px; }
 			@media(max-width:980px) { .hms-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .hms-grid { grid-template-columns:1fr 1fr; } .hms-chart-card { grid-column:1/-1; } .hms-presets { margin-left:0; } }
-			@media(max-width:650px) { .hms-dashboard { padding:15px 12px 26px; } .hms-dashboard-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); } .hms-dashboard-header .standard-items-section { grid-column:3; margin-left:0; } .hms-header-search { grid-column:2; order:0; flex:0 1 auto; width:100%; max-width:460px; min-width:0; margin:0; } .hms-greeting { align-items:flex-start; flex-direction:column; gap:9px; } .hms-greeting h1 { font-size:21px; } .hms-filter-row { align-items:stretch; } .hms-filter-row label { flex:1 1 calc(50% - 8px); } .hms-filter-row input { width:100%; min-width:0; } .hms-filter-row>.hms-button { flex:1; } .hms-presets { flex-basis:100%; } .hms-kpis { gap:9px; } .hms-kpi { min-height:112px; padding:13px; } .hms-kpi-label { font-size:11px; } .hms-kpi-value { font-size:23px; } .hms-kpi-icon { width:33px; height:33px; } .hms-grid { grid-template-columns:1fr; gap:11px; } .hms-chart-card { grid-column:auto; } .hms-admin-bottom-grid { grid-template-columns:1fr; } .hms-card { padding:15px; } }
+			@media(max-width:650px) { .hms-dashboard { padding:15px 12px 26px; } .hms-dashboard-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); } .hms-dashboard-header .standard-items-section { grid-column:3; margin-left:0; } .hms-header-search { grid-column:2; order:0; flex:0 1 auto; width:100%; max-width:460px; min-width:0; margin:0; } .hms-greeting { align-items:flex-start; flex-direction:column; gap:9px; } .hms-greeting h1 { font-size:21px; } .hms-filter-row { align-items:stretch; } .hms-filter-row label { flex:1 1 calc(50% - 8px); } .hms-filter-row input { width:100%; min-width:0; } .hms-filter-row>.hms-button { align-self:stretch; flex:1; transform:none; } .hms-presets { flex-basis:100%; transform:none; } .hms-kpis { gap:9px; } .hms-kpi { min-height:112px; padding:13px; } .hms-kpi-label { font-size:11px; } .hms-kpi-value { font-size:23px; } .hms-kpi-icon { width:33px; height:33px; } .hms-grid { grid-template-columns:1fr; gap:11px; } .hms-chart-card { grid-column:auto; } .hms-admin-bottom-grid { grid-template-columns:1fr; } .hms-card { padding:15px; } }
 		`;
 		document.head.appendChild(style);
 	}
@@ -223,7 +238,15 @@ class HealthcareAdminDashboard {
 				</div>
 			</div>
 		`);
-		this.page.page_head.find(".standard-items-section").append($userMenu);
+		const $themeToggle = $(`
+			<button type="button" class="qdh-theme-toggle" aria-pressed="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark"}" aria-label="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark" ? __("Switch to light mode") : __("Switch to dark mode")}">
+				<span class="qdh-theme-thumb" aria-hidden="true">
+					<svg class="qdh-theme-icon qdh-theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+					<svg class="qdh-theme-icon qdh-theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+				</span>
+			</button>
+		`);
+		this.page.page_head.find(".standard-items-section").append($themeToggle, $userMenu);
 		$userMenu.find(".dropdown-toggle").dropdown();
 		$userMenu.on("click", "[data-user-menu-action]", (event) => {
 			const action = event.currentTarget.dataset.userMenuAction;
@@ -296,8 +319,8 @@ class HealthcareAdminDashboard {
 
 	setDefaultDates() {
 		const today = this.today();
-		this.setDates(`${today.slice(0, 7)}-01`, today);
-		this.page.main.find('[data-preset="This Month"]').addClass("active");
+		this.setDates(today, today);
+		this.page.main.find('[data-preset="Today"]').addClass("active");
 	}
 
 	today() {

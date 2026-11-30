@@ -24,6 +24,19 @@ class DoctorDashboard {
 		const style = document.createElement("style");
 		style.id = "doctor-dashboard-styles";
 		style.textContent = `
+			.qdh-theme-toggle { display:flex; align-items:center; box-sizing:border-box; width:64px; height:34px; margin-left:8px; padding:3px; border:none; border-radius:999px; background:#cbd5e1; cursor:pointer; appearance:none; -webkit-appearance:none; transition:background-color .3s ease; }
+			.qdh-theme-toggle:focus-visible { outline:2px solid #f59e0b; outline-offset:3px; }
+			.qdh-theme-thumb { display:grid; place-items:center; width:28px; height:28px; flex:0 0 28px; border-radius:50%; background:#fff; color:#f59e0b; box-shadow:0 2px 4px rgba(0,0,0,.2); transition:transform .3s cubic-bezier(.4,0,.2,1),background-color .3s ease; }
+			.qdh-theme-icon { width:16px; height:16px; }
+			.qdh-theme-icon-moon { display:none; }
+			html[data-theme="dark"] .qdh-theme-toggle { background:#334155; }
+			html[data-theme="dark"] .qdh-theme-toggle:focus-visible { outline-color:#38bdf8; }
+			html[data-theme="dark"] .qdh-theme-thumb { transform:translateX(30px); background:#1e293b; color:#38bdf8; }
+			html[data-theme="dark"] .qdh-theme-icon-sun { display:none; }
+			html[data-theme="dark"] .qdh-theme-icon-moon { display:block; }
+			@media(prefers-reduced-motion:reduce) { .qdh-theme-toggle,.qdh-theme-thumb { transition:none; } }
+			html { scroll-behavior:smooth; }
+			@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 			.doctor-dashboard { --doctor-ink:#26243a; --doctor-muted:#77758a; --doctor-line:#ecebf2; color:var(--doctor-ink); padding:22px 26px 36px; background:#f7f7fb; min-height:calc(100vh - 120px); }
 			.doctor-dashboard * { box-sizing:border-box; }
 			.page-head .doctor-page-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:0!important; align-items:center; }
@@ -45,9 +58,10 @@ class DoctorDashboard {
 			.doctor-filter-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
 			.doctor-filter-row label { display:grid; gap:5px; color:#77758a; font-size:11px; font-weight:650; }
 			.doctor-filter-row input { height:36px; min-width:145px; padding:0 9px; border:1px solid var(--doctor-line); border-radius:8px; color:var(--doctor-ink); font-size:12px; }
+			.doctor-filter-row>.doctor-filter-button { transform:translateY(7px); }
 			.doctor-filter-button { height:36px; padding:0 14px; border:1px solid var(--doctor-line); border-radius:8px; color:#56536b; background:#fff; font-size:12px; font-weight:650; cursor:pointer; }
 			.doctor-filter-apply { border-color:transparent; color:#fff; background:linear-gradient(105deg,#453D89,#C8499A); }
-			.doctor-presets { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
+			.doctor-presets { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; transform:translateY(7px); }
 			.doctor-preset { height:30px; padding:0 10px; border:1px solid transparent; border-radius:7px; color:#77758a; background:#f7f6fa; font-size:11px; cursor:pointer; }
 			.doctor-preset:hover,.doctor-preset.active { border-color:#ddd7f0; color:#51448f; background:#f2effa; }
 			.doctor-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-bottom:22px; }
@@ -92,7 +106,7 @@ class DoctorDashboard {
 			.doctor-profile { margin-top:4px!important; }
 			.doctor-status-message { margin:0 0 14px; color:#bd547a; font-size:12px; }
 			@media(max-width:980px) { .doctor-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .doctor-presets { margin-left:0; } }
-			@media(max-width:700px) { .doctor-dashboard { padding:15px 12px 26px; } .page-head .doctor-page-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); } .doctor-intro { align-items:flex-start; flex-direction:column; gap:9px; } .doctor-intro h1 { font-size:21px; } .doctor-filter-row { align-items:stretch; } .doctor-filter-row label { flex:1 1 calc(50% - 8px); } .doctor-filter-row input { width:100%; min-width:0; } .doctor-filter-row>.doctor-filter-button { flex:1; } .doctor-presets { flex-basis:100%; } .doctor-kpis { gap:9px; } .doctor-kpi { min-height:112px; padding:13px; } .doctor-kpi-label { font-size:11px; } .doctor-kpi-value { font-size:23px; } .doctor-kpi-icon { width:33px; height:33px; } .doctor-panels { grid-template-columns:1fr; gap:11px; } .doctor-card { padding:15px; } }
+			@media(max-width:700px) { .doctor-dashboard { padding:15px 12px 26px; } .page-head .doctor-page-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); } .doctor-intro { align-items:flex-start; flex-direction:column; gap:9px; } .doctor-intro h1 { font-size:21px; } .doctor-filter-row { align-items:stretch; } .doctor-filter-row label { flex:1 1 calc(50% - 8px); } .doctor-filter-row input { width:100%; min-width:0; } .doctor-filter-row>.doctor-filter-button { align-self:stretch; flex:1; transform:none; } .doctor-presets { flex-basis:100%; transform:none; } .doctor-kpis { gap:9px; } .doctor-kpi { min-height:112px; padding:13px; } .doctor-kpi-label { font-size:11px; } .doctor-kpi-value { font-size:23px; } .doctor-kpi-icon { width:33px; height:33px; } .doctor-panels { grid-template-columns:1fr; gap:11px; } .doctor-card { padding:15px; } }
 			@media(max-width:380px) { .doctor-kpis { grid-template-columns:1fr; } }
 		`;
 		document.head.appendChild(style);
@@ -206,7 +220,15 @@ class DoctorDashboard {
 				</div>
 			</div>
 		`);
-		this.page.page_head.find(".standard-items-section").append($userMenu);
+		const $themeToggle = $(`
+			<button type="button" class="qdh-theme-toggle" aria-pressed="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark"}" aria-label="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark" ? __("Switch to light mode") : __("Switch to dark mode")}">
+				<span class="qdh-theme-thumb" aria-hidden="true">
+					<svg class="qdh-theme-icon qdh-theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+					<svg class="qdh-theme-icon qdh-theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+				</span>
+			</button>
+		`);
+		this.page.page_head.find(".standard-items-section").append($themeToggle, $userMenu);
 		$userMenu.find(".dropdown-toggle").dropdown();
 		$userMenu.on("click", "[data-user-menu-action]", (event) => {
 			const action = event.currentTarget.dataset.userMenuAction;
@@ -284,8 +306,8 @@ class DoctorDashboard {
 
 	setDefaultDates() {
 		const today = this.today();
-		this.setDates(`${today.slice(0, 7)}-01`, today);
-		this.page.main.find('[data-preset="This Month"]').addClass("active");
+		this.setDates(today, today);
+		this.page.main.find('[data-preset="Today"]').addClass("active");
 	}
 
 	applyDates() {
