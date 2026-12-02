@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Count, Date, Sum
@@ -98,6 +100,21 @@ def _get_rows(doctype, fields, filters, *, limit=5, order_by=None):
 	).run(as_dict=True)
 
 
+def _comparison(current, previous):
+	if current["restricted"] or previous["restricted"]:
+		return {"restricted": True, "current": None, "previous": None, "changePercent": None}
+
+	current_value = current["value"] or 0
+	previous_value = previous["value"] or 0
+	change_percent = round((current_value - previous_value) / previous_value * 100, 1) if previous_value else None
+	return {
+		"restricted": False,
+		"current": current_value,
+		"previous": previous_value,
+		"changePercent": change_percent,
+	}
+
+
 def _get_patient_footfall(start, end):
 	if not _can_read("Patient"):
 		return {"available": False, "restricted": True, "points": []}
@@ -107,7 +124,12 @@ def _get_patient_footfall(start, end):
 	query = frappe.qb.get_query(
 		"Patient",
 		fields=[day.as_("date"), Count(patient.name).as_("count")],
-		filters={"creation": ["between", [start, end]]},
+		filters={
+			"creation": [
+				"between",
+				[get_datetime(f"{start} 00:00:00"), get_datetime(f"{end} 23:59:59")],
+			]
+		},
 		ignore_permissions=False,
 	)
 	points = query.groupby(day).orderby(day).run(as_dict=True)
@@ -142,6 +164,33 @@ def _get_bed_occupancy():
 	total = sum(counts.values())
 	occupied = counts.get("Occupied", 0)
 	available = counts.get("Vacant", 0)
+	board = None
+	if _can_read("Inpatient Record"):
+		board_rows = frappe.qb.get_query(
+			"Healthcare Service Unit",
+			fields=[
+				"name",
+				"healthcare_service_unit_name",
+				"parent_healthcare_service_unit",
+				"service_unit_type",
+				"occupancy_status",
+			],
+			filters={"is_group": 0, "inpatient_occupancy": 1},
+			order_by="parent_healthcare_service_unit asc, healthcare_service_unit_name asc",
+			ignore_permissions=False,
+		).run(as_dict=True)
+		occupants = frappe.qb.get_query(
+			"Inpatient Occupancy",
+			fields=["parent", "service_unit"],
+			filters={"left": 0},
+			ignore_permissions=False,
+			parent_doctype="Inpatient Record",
+		).run(as_dict=True)
+		occupants_by_bed = {row.service_unit: row.parent for row in occupants}
+		board = [
+			{**row, "inpatient_record": occupants_by_bed.get(row.name)}
+			for row in board_rows
+		]
 
 	return {
 		"available": True,
@@ -151,6 +200,7 @@ def _get_bed_occupancy():
 		"availableBeds": available,
 		"occupancyPercent": round(occupied / total * 100) if total else 0,
 		"liveSnapshot": True,
+		"beds": board,
 	}
 
 
@@ -158,13 +208,18 @@ def _get_attention(start, end):
 	today = getdate(nowdate())
 	lab_tests = _get_rows(
 		"Lab Test",
-		["name", "patient_name", "lab_test_name", "status", "expected_result_date"],
+		["name", "patient_name", "lab_test_name", "status", "expected_result_date", "practitioner_name"],
 		{
 			"date": ["between", [start, end]],
-			"status": ["in", ["Draft", "Completed"]],
+			"status": "Draft",
 		},
-		order_by="date asc",
+		order_by="expected_result_date asc",
 	)
+	if lab_tests is not None:
+		for test in lab_tests:
+			due_date = getdate(test.expected_result_date) if test.expected_result_date else None
+			test["overdue_days"] = max((today - due_date).days, 0) if due_date else 0
+			test["priority"] = _("Overdue") if due_date and due_date < today else _("Pending")
 
 	overdue_bills = _get_rows(
 		"Sales Invoice",
@@ -194,34 +249,118 @@ def get_dashboard(start_date=None, end_date=None):
 		"between",
 		[get_datetime(f"{start} 00:00:00"), get_datetime(f"{end} 23:59:59")],
 	]
+	today = getdate(nowdate())
+	period_days = (end - start).days + 1
+	previous_start = start - timedelta(days=period_days)
+	previous_end = start - timedelta(days=1)
+	previous_date_range = ["between", [previous_start, previous_end]]
+	previous_datetime_range = [
+		"between",
+		[get_datetime(f"{previous_start} 00:00:00"), get_datetime(f"{previous_end} 23:59:59")],
+	]
+	selected_datetime_range = [
+		"between",
+		[get_datetime(f"{start} 00:00:00"), get_datetime(f"{end} 23:59:59")],
+	]
+	financial_filters = {"posting_date": ["between", [start, end]], "docstatus": 1, "is_return": 0}
+	previous_financial_filters = {"posting_date": previous_date_range, "docstatus": 1, "is_return": 0}
+	admission_filters = {
+		"admitted_datetime": selected_datetime_range,
+		"status": ["!=", "Cancelled"],
+	}
+	laboratory_filters = {
+		"date": ["between", [start, end]],
+	}
+	previous_admission_filters = {
+		"admitted_datetime": previous_datetime_range,
+		"status": ["!=", "Cancelled"],
+	}
+	previous_laboratory_filters = {
+		"date": previous_date_range,
+	}
+	admissions = _count("Inpatient Record", admission_filters)
+	laboratory_visits = _count("Lab Test", laboratory_filters)
+	paid_bills = _get_paid_invoice_value(financial_filters)
+	today_appointment_filters = {
+		"appointment_date": today,
+		"status": ["not in", ["Cancelled", "No Show", "Closed"]],
+	}
+	today_admission_filters = {
+		"scheduled_date": today,
+		"status": ["in", ["Admission Scheduled", "Admitted"]],
+	}
+	today_discharge_filters = {
+		"expected_discharge": today,
+		"status": ["in", ["Admitted", "Discharge Scheduled"]],
+	}
 
 	return {
 		"dateRange": date_range,
 		"kpis": {
 			"opdVisits": _count(
 				"Patient Appointment",
+				{"creation": appointment_created_range},
+			),
+			"ipdAdmissions": admissions,
+			"laboratoryVisits": laboratory_visits,
+			"bills": paid_bills,
+			"outstanding": _sum("Sales Invoice", "outstanding_amount", financial_filters),
+			"overdue": _sum(
+				"Sales Invoice",
+				"outstanding_amount",
 				{
-					"creation": appointment_created_range,
-					"status": ["not in", ["Cancelled", "No Show"]],
+					**financial_filters,
+					"due_date": ["<", today],
+					"outstanding_amount": [">", 0],
 				},
 			),
-			"ipdAdmissions": _count(
-				"Inpatient Record",
-				{
-					"admitted_datetime": ["between", [start, end]],
-					"status": ["!=", "Cancelled"],
-				},
+		},
+		"trends": {
+			"admissions": _comparison(
+				admissions,
+				_count("Inpatient Record", previous_admission_filters),
 			),
-			"laboratoryVisits": _count(
-				"Lab Test",
-				{
-					"date": ["between", [start, end]],
-					"status": ["not in", ["Cancelled", "Rejected"]],
-				},
+			"laboratory": _comparison(
+				laboratory_visits,
+				_count("Lab Test", previous_laboratory_filters),
 			),
-			"bills": _get_paid_invoice_value(
-				{"posting_date": ["between", [start, end]], "docstatus": 1, "is_return": 0}
+			"billing": _comparison(
+				paid_bills,
+				_get_paid_invoice_value(previous_financial_filters),
 			),
+			"bedOccupancy": {"liveSnapshot": True, "periodComparisonAvailable": False},
+		},
+		"operations": {
+			"todayAppointments": {
+				"count": _count("Patient Appointment", today_appointment_filters),
+				"items": _get_rows(
+					"Patient Appointment",
+					["name", "patient", "patient_name", "appointment_date", "appointment_time", "status"],
+					today_appointment_filters,
+					limit=8,
+					order_by="appointment_time asc",
+				),
+			},
+			"todayAdmissions": {
+				"count": _count("Inpatient Record", today_admission_filters),
+				"items": _get_rows(
+					"Inpatient Record",
+					["name", "patient", "patient_name", "status", "scheduled_date", "medical_department"],
+					today_admission_filters,
+					limit=8,
+					order_by="scheduled_date asc",
+				),
+			},
+			"todayDischarges": {
+				"count": _count("Inpatient Record", today_discharge_filters),
+				"items": _get_rows(
+					"Inpatient Record",
+					["name", "patient", "patient_name", "status", "expected_discharge", "medical_department"],
+					today_discharge_filters,
+					limit=8,
+					order_by="expected_discharge asc",
+				),
+			},
 		},
 		"patientFootfall": _get_patient_footfall(start, end),
 		"bedOccupancy": _get_bed_occupancy(),

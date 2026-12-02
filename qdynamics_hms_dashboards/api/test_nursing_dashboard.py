@@ -1,11 +1,12 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 from frappe.utils import get_datetime, getdate, nowdate
 
 from qdynamics_hms_dashboards.api.nursing_dashboard import (
 	_count,
+	_get_bed_board,
 	_get_rows,
 	_normalize_dates,
 	_require_dashboard_access,
@@ -67,6 +68,38 @@ class TestNursingDashboard(unittest.TestCase):
 		self.assertIsNone(result)
 		get_query.assert_not_called()
 
+	def test_bed_board_includes_service_unit_type(self):
+		query = MagicMock()
+		query.run.side_effect = [
+			[frappe._dict(name="GW-Bed-04", service_unit_type="General Ward")],
+			[],
+		]
+
+		with (
+			patch("qdynamics_hms_dashboards.api.nursing_dashboard.frappe.has_permission", return_value=True),
+			patch(
+				"qdynamics_hms_dashboards.api.nursing_dashboard.frappe.qb.get_query",
+				return_value=query,
+			) as get_query,
+		):
+			result = _get_bed_board()
+
+		self.assertEqual(result["beds"][0]["service_unit_type"], "General Ward")
+		get_query.assert_any_call(
+			"Healthcare Service Unit",
+			fields=[
+				"name",
+				"healthcare_service_unit_name",
+				"parent_healthcare_service_unit",
+				"service_unit_type",
+				"occupancy_status",
+			],
+			filters={"is_group": 0, "inpatient_occupancy": 1},
+			order_by="parent_healthcare_service_unit asc, healthcare_service_unit_name asc",
+			limit=1000,
+			ignore_permissions=False,
+		)
+
 	def test_nursing_role_is_created_when_missing(self):
 		with (
 			patch("qdynamics_hms_dashboards.patches.v1_2.create_nursing_role.frappe.db.exists", return_value=False),
@@ -92,6 +125,7 @@ class TestNursingDashboard(unittest.TestCase):
 				"qdynamics_hms_dashboards.api.nursing_dashboard._normalize_dates",
 				return_value=selected_range,
 			),
+			patch("qdynamics_hms_dashboards.api.nursing_dashboard.nowdate", return_value="2026-03-19"),
 			patch(
 				"qdynamics_hms_dashboards.api.nursing_dashboard._count",
 				return_value={"value": 2, "restricted": False},
@@ -100,6 +134,11 @@ class TestNursingDashboard(unittest.TestCase):
 				"qdynamics_hms_dashboards.api.nursing_dashboard._get_rows",
 				return_value=[],
 			) as get_rows,
+			patch("qdynamics_hms_dashboards.api.nursing_dashboard._get_nursing_tasks", return_value=[]),
+			patch(
+				"qdynamics_hms_dashboards.api.nursing_dashboard._get_bed_board",
+				return_value={"restricted": False, "beds": []},
+			),
 		):
 			result = get_dashboard("2026-03-04", "2026-03-19")
 
@@ -107,15 +146,24 @@ class TestNursingDashboard(unittest.TestCase):
 			result["dateRange"],
 			{"startDate": "2026-03-04", "endDate": "2026-03-19"},
 		)
-		self.assertEqual(set(result["kpis"]), {"wards", "nursingTasks", "patients", "checklists"})
-		self.assertEqual(set(result["operations"]), {"inpatients", "doctorOrders", "labReports"})
+		self.assertEqual(
+			set(result["kpis"]),
+			{"wards", "nursingTasks", "patients", "checklists", "admissions", "discharges"},
+		)
+		self.assertEqual(
+			set(result["operations"]),
+			{"nursingTasks", "bedBoard", "inpatients", "doctorOrders", "labReports"},
+		)
 		count.assert_any_call("Healthcare Service Unit", {"is_group": 0, "inpatient_occupancy": 1})
 		count.assert_any_call(
 			"Nursing Task",
 			{
-				"date": ["between", list(selected_range)],
+				"date": getdate("2026-03-19"),
 				"docstatus": ["<", 2],
-				"status": ["not in", ["Cancelled", "Entered in Error"]],
+				"status": [
+					"in",
+					["Draft", "Requested", "Received", "Accepted", "Ready", "In Progress", "On Hold", "Missed"],
+				],
 			},
 		)
 		count.assert_any_call(
@@ -133,23 +181,20 @@ class TestNursingDashboard(unittest.TestCase):
 		count.assert_any_call("Nursing Checklist Template", {"disabled": 0})
 		count.assert_any_call(
 			"Patient Encounter",
-			{"encounter_date": ["between", list(selected_range)], "status": ["not in", ["Cancelled"]]},
+			{"encounter_date": ["between", list(selected_range)], "docstatus": 0},
 		)
 		count.assert_any_call(
 			"Inpatient Record",
-			{
-				"scheduled_date": ["between", list(selected_range)],
-				"status": ["in", ["Admission Scheduled", "Admitted", "Discharge Scheduled"]],
-			},
+			{"status": ["in", ["Admission Scheduled", "Admitted", "Discharge Scheduled"]]},
 		)
 		count.assert_any_call(
 			"Lab Test",
-			{"date": ["between", list(selected_range)], "status": ["in", ["Draft", "Completed"]]},
+			{"date": ["between", list(selected_range)], "status": ["in", ["Draft"]]},
 		)
 		get_rows.assert_any_call(
 			"Patient Encounter",
 			["name", "patient_name", "practitioner_name", "encounter_date", "encounter_time", "status"],
-			{"encounter_date": ["between", list(selected_range)], "status": ["not in", ["Cancelled"]]},
+			{"encounter_date": ["between", list(selected_range)], "docstatus": 0},
 			"encounter_date desc, encounter_time desc",
 		)
 

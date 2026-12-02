@@ -139,15 +139,15 @@ class DoctorDashboard {
 					</div>
 				</section>
 				<section class="doctor-kpis" aria-label="${__("My clinical summary")}">
-					${this.kpi("appointments", __("My Appointments"), "patient-appointment", "calendar")}
-					${this.kpi("encounters", __("Patient Encounters"), "patient-encounter", "patient")}
-					${this.kpi("labTests", __("Lab Test Results"), "lab-test", "flask")}
-					${this.kpi("patientDirectory", __("Patient Directory"), "patient", "patient", __("Created today"))}
+					${this.kpi("appointments", __("Appointments in Range"), "patient-appointment", "calendar", __("Your appointments scheduled during selected range"))}
+					${this.kpi("encounters", __("Open Encounters"), "patient-encounter", "patient", __("Draft encounters in selected range"))}
+					${this.kpi("labTests", __("Lab Tests in Range"), "lab-test", "flask", __("Assigned to you during selected range"))}
+					${this.kpi("patientDirectory", __("Patients Registered Today"), "patient", "patient", __("Created today"))}
 				</section>
 				<div class="doctor-panels">
-					${this.panel("appointments", __("My Appointments"))}
-					${this.panel("encounters", __("My Patient Encounters"))}
-					${this.panel("labTests", __("Lab Test Results"))}
+					${this.panel("appointments", __("Today's Schedule"))}
+					${this.panel("labTests", __("Lab Results & Follow-up"))}
+					${this.panel("encounters", __("Encounters"))}
 					<section class="doctor-card">
 						<div class="doctor-panel-heading"><h2>${__("Quick Actions")}</h2><span class="doctor-panel-count">${__("Common clinical tasks")}</span></div>
 						<div class="doctor-actions">
@@ -389,15 +389,15 @@ class DoctorDashboard {
 		this.renderList("appointments", data.operations?.appointments, "Patient Appointment", (record) => ({
 			title: record.patient_name || __("Patient not listed"),
 			detail: `${this.formatDate(record.appointment_date)}${record.appointment_time ? ` · ${record.appointment_time}` : ""}`,
-		}), __("No appointments in this date range."));
+		}), __("No appointments scheduled for today."));
 		this.renderList("encounters", data.operations?.encounters, "Patient Encounter", (record) => ({
 			title: record.patient_name || record.name,
 			detail: `${this.formatDate(record.encounter_date)}${record.encounter_time ? ` · ${record.encounter_time}` : ""}`,
-		}), __("No patient encounters in this date range."));
+		}), __("No encounters in this date range."));
 		this.renderList("labTests", data.operations?.labTests, "Lab Test", (record) => ({
 			title: record.lab_test_name || __("Laboratory Test"),
-			detail: `${record.patient_name || __("Patient not listed")} · ${this.formatDate(record.date)}`,
-		}), __("No lab tests in this date range."));
+			detail: `${record.patient_name || __("Patient not listed")} · ${this.formatDate(record.date)} · ${record.status || ""}`,
+		}), __("No lab results in this date range."));
 	}
 
 	formatDate(value) {

@@ -81,7 +81,14 @@ class TestDoctorDashboard(unittest.TestCase):
 			{
 				"practitioner": "HLC-PRAC-TEST",
 				"appointment_date": ["between", [start, end]],
-				"status": ["not in", ["Cancelled", "No Show"]],
+			},
+		)
+		count.assert_any_call(
+			"Lab Test",
+			{
+				"practitioner": "HLC-PRAC-TEST",
+				"date": ["between", [start, end]],
+				"status": ["not in", ["Cancelled", "Rejected"]],
 			},
 		)
 		count.assert_any_call(
@@ -89,7 +96,7 @@ class TestDoctorDashboard(unittest.TestCase):
 			{
 				"practitioner": "HLC-PRAC-TEST",
 				"encounter_date": ["between", [start, end]],
-				"status": ["!=", "Cancelled"],
+				"docstatus": 0,
 			},
 		)
 		count.assert_any_call(
@@ -101,6 +108,17 @@ class TestDoctorDashboard(unittest.TestCase):
 				],
 			},
 		)
+		get_rows.assert_any_call(
+			"Patient Encounter",
+			["name", "patient", "patient_name", "encounter_date", "encounter_time", "status"],
+			{
+				"practitioner": "HLC-PRAC-TEST",
+				"encounter_date": ["between", [start, end]],
+			},
+			"encounter_date desc, encounter_time desc",
+		)
+		self.assertNotIn("encounterHistory", result["operations"])
+		self.assertIn("encounters", result["operations"])
 		self.assertEqual(result["kpis"]["patientDirectory"], {"value": 4, "restricted": False})
 		self.assertNotIn("openEncounters", result["kpis"])
 

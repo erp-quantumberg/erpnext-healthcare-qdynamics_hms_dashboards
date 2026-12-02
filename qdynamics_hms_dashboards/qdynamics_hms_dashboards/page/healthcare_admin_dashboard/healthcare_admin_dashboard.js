@@ -43,6 +43,9 @@ class HealthcareAdminDashboard {
 		this.footfallRenderToken = 0;
 		this.addStyles();
 		this.renderShell();
+		this.applyWidgetVisibility(
+			(localStorage.getItem(`hms-admin-widgets-${frappe.session.user}`) || "").split(",").filter(Boolean)
+		);
 		this.mountGlobalSearch();
 		this.setDefaultDates();
 		this.bindEvents();
@@ -107,7 +110,7 @@ class HealthcareAdminDashboard {
 			.hms-presets { flex-wrap:wrap; gap:6px; margin-left:auto; transform:translateY(7px); }
 			.hms-preset { height:30px; padding:0 10px; border:1px solid transparent; border-radius:7px; color:#77758a; background:#f7f6fa; font-size:11px; cursor:pointer; }
 			.hms-preset:hover,.hms-preset.active { border-color:#ddd7f0; color:#51448f; background:#f2effa; }
-			.hms-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-bottom:22px; }
+			.hms-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; margin-bottom:22px; }
 			.hms-kpi { --hms-kpi-shadow:rgba(69,61,137,.12); display:flex; align-items:flex-start; justify-content:space-between; min-height:122px; padding:18px; border:1px solid transparent; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(105deg,rgba(69,61,137,.42),rgba(200,73,154,.26)) border-box; box-shadow:0 5px 16px var(--hms-kpi-shadow); color:inherit; text-decoration:none!important; transition:transform .16s,box-shadow .16s; }
 			.hms-kpi:nth-child(even) { --hms-kpi-shadow:rgba(200,73,154,.12); background:linear-gradient(#fff,#fff) padding-box,linear-gradient(105deg,rgba(200,73,154,.26),rgba(69,61,137,.42)) border-box; }
 			.hms-kpi:hover { transform:translateY(-2px); box-shadow:0 9px 22px var(--hms-kpi-shadow); }
@@ -123,7 +126,7 @@ class HealthcareAdminDashboard {
 			.hms-section-heading { justify-content:space-between; gap:10px; margin-bottom:15px; }
 			.hms-section-heading h2 { margin:0; font-size:14px; font-weight:730; }
 			.hms-section-heading span { color:#8a8799; font-size:10px; }
-			.hms-chart-wrap { min-height:205px; }
+			.hms-chart-wrap { min-height:320px; }
 			.hms-chart-wrap .apexcharts-canvas { margin-inline:auto; }
 			.hms-chart-wrap .apexcharts-svg { overflow:visible; }
 			.hms-chart-empty,.hms-loading,.hms-error { display:grid; place-items:center; min-height:155px; color:#8a8799; font-size:12px; text-align:center; }
@@ -133,10 +136,20 @@ class HealthcareAdminDashboard {
 			.hms-meter { height:9px; overflow:hidden; border-radius:8px; background:#f0eff4; }
 			.hms-meter-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#51448f,#c8499a); }
 			.hms-bed-caption { margin:10px 0 0; color:#838092; font-size:11px; }
+			.hms-bed-board { display:grid; gap:6px; max-height:190px; margin-top:12px; overflow:auto; }
+			.hms-bed-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border:1px solid #f0eef4; border-radius:8px; color:#51448f; font-size:10px; text-decoration:none!important; }
+			.hms-bed-row small { color:#858294; }
+			.hms-worklists { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:17px; }
+			.hms-worklist { min-width:0; max-height:290px; overflow:auto; padding:14px; }
+			.hms-worklist h2 { margin:0 0 10px; font-size:13px; }
+			.hms-worklist-items { display:grid; gap:7px; }
+			.hms-worklist-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 9px; border:1px solid #f0eef4; border-radius:9px; color:inherit; font-size:10px; text-decoration:none!important; }
+			.hms-worklist-item strong { display:block; font-size:11px; }
+			.hms-worklist-item small { color:#858294; }
 			.hms-admin-bottom-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr); gap:16px; align-items:stretch; }
 			.hms-attention,.hms-quick-actions { display:flex; flex-direction:column; height:330px; }
 			.hms-alerts { display:grid; grid-auto-rows:min-content; flex:1; min-height:0; gap:9px; align-content:start; overflow-y:auto; padding-right:4px; }
-			.hms-actions { display:grid; grid-auto-rows:min-content; gap:9px; align-content:start; }
+			.hms-actions { display:grid; grid-auto-rows:min-content; flex:1; min-height:0; gap:9px; align-content:start; overflow-y:auto; padding-right:4px; }
 			.hms-alert { gap:11px; min-height:56px; padding:10px 12px; border:1px solid #f0eef4; border-radius:10px; }
 			.hms-alert-mark { display:grid; place-items:center; flex:0 0 30px; height:30px; border-radius:9px; color:#b8732f; background:#fff4e7; }
 			.hms-alert.warning .hms-alert-mark { color:#bd547a; background:#fcf0f5; }
@@ -145,7 +158,7 @@ class HealthcareAdminDashboard {
 			.hms-alert-copy strong { display:block; margin-bottom:3px; font-size:11px; }
 			.hms-alert-copy small { display:block; overflow:hidden; color:#858294; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
 			.hms-alert a { color:#685ba5; font-size:10px; font-weight:700; text-decoration:none; white-space:nowrap; }
-			.hms-action { display:flex; align-items:center; gap:11px; min-height:56px; padding:10px 12px; border:1px solid transparent; border-radius:10px; color:#51448f; background:linear-gradient(105deg,rgba(69,61,137,.09),rgba(200,73,154,.10)) padding-box,linear-gradient(105deg,rgba(69,61,137,.30),rgba(200,73,154,.32)) border-box; box-shadow:0 3px 10px rgba(69,61,137,.08); text-decoration:none!important; transition:transform .16s,box-shadow .16s; }
+			.hms-action { display:flex; align-items:center; gap:11px; min-height:56px; padding:10px 12px; border:1px solid transparent; border-radius:10px; color:#51448f; background:linear-gradient(105deg,rgba(69,61,137,.09),rgba(200,73,154,.10)) padding-box,linear-gradient(105deg,rgba(69,61,137,.30),rgba(200,73,154,.32)) border-box; box-shadow:0 3px 10px rgba(69,61,137,.08); font:inherit; text-align:left; text-decoration:none!important; cursor:pointer; transition:transform .16s,box-shadow .16s; }
 			.hms-action:hover { transform:translateY(-1px); color:#453D89; box-shadow:0 6px 15px rgba(119,70,153,.15); }
 			.hms-action:focus-visible { outline:2px solid var(--hms-theme); outline-offset:2px; }
 			.hms-action-mark { display:grid; place-items:center; flex:0 0 30px; height:30px; border-radius:9px; color:#51448f; background:linear-gradient(105deg,rgba(69,61,137,.09),rgba(200,73,154,.10)); }
@@ -155,7 +168,7 @@ class HealthcareAdminDashboard {
 			.hms-action-copy small { display:block; overflow:hidden; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
 			.hms-action-cta { color:#51448f; font-size:10px; font-weight:700; white-space:nowrap; }
 			.hms-dashboard-status { margin:0 0 14px; color:#bd547a; font-size:12px; }
-			@media(max-width:980px) { .hms-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .hms-grid { grid-template-columns:1fr 1fr; } .hms-chart-card { grid-column:1/-1; } .hms-presets { margin-left:0; } }
+			@media(max-width:980px) { .hms-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .hms-grid { grid-template-columns:1fr 1fr; } .hms-chart-card { grid-column:1/-1; } .hms-presets { margin-left:0; } .hms-worklists { grid-template-columns:1fr; } }
 			@media(max-width:650px) { .hms-dashboard { padding:15px 12px 26px; } .hms-dashboard-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); } .hms-dashboard-header .standard-items-section { grid-column:3; margin-left:0; } .hms-header-search { grid-column:2; order:0; flex:0 1 auto; width:100%; max-width:460px; min-width:0; margin:0; } .hms-greeting { align-items:flex-start; flex-direction:column; gap:9px; } .hms-greeting h1 { font-size:21px; } .hms-filter-row { align-items:stretch; } .hms-filter-row label { flex:1 1 calc(50% - 8px); } .hms-filter-row input { width:100%; min-width:0; } .hms-filter-row>.hms-button { align-self:stretch; flex:1; transform:none; } .hms-presets { flex-basis:100%; transform:none; } .hms-kpis { gap:9px; } .hms-kpi { min-height:112px; padding:13px; } .hms-kpi-label { font-size:11px; } .hms-kpi-value { font-size:23px; } .hms-kpi-icon { width:33px; height:33px; border-radius:50%; } .hms-grid { grid-template-columns:1fr; gap:11px; } .hms-chart-card { grid-column:auto; } .hms-admin-bottom-grid { grid-template-columns:1fr; } .hms-card { padding:15px; } }
 			@media(max-width:650px) {
 				.page-head .hms-dashboard-header { display:flex!important; gap:4px; }
@@ -163,6 +176,18 @@ class HealthcareAdminDashboard {
 				.hms-dashboard-header .standard-items-section .page-actions { flex:0 0 auto; width:auto; max-width:none; }
 				.hms-header-search { flex:1 1 0; width:auto; min-width:0; max-width:none; }
 				.hms-search-placeholder { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+			}
+			html[data-theme="dark"] .hms-widget-customization-dialog .modal-content { color:var(--text-color,#eeeaf4); background-color:var(--modal-bg,#17141e); }
+			html[data-theme="dark"] .hms-widget-customization-dialog .modal-header,
+			html[data-theme="dark"] .hms-widget-customization-dialog .modal-footer { border-color:var(--border-color,#393542); }
+			html[data-theme="dark"] .hms-widget-customization-dialog input[type="checkbox"] { border:1px solid #aaa4b5!important; background-color:#292633!important; }
+			html[data-theme="dark"] .hms-widget-customization-dialog input[type="checkbox"]:checked {
+				border-color:var(--primary,#c8499a)!important;
+				background-color:var(--primary,#c8499a)!important;
+				background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 7'%3E%3Cpath d='M1 4L2.67 5.8 7 1.2' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+				background-position:center!important;
+				background-repeat:no-repeat!important;
+				background-size:70%!important;
 			}
 		`;
 		document.head.appendChild(style);
@@ -173,6 +198,7 @@ class HealthcareAdminDashboard {
 			<div class="hms-dashboard">
 				<div class="hms-greeting">
 					<div><h1 class="hms-greeting-title"></h1><p>${__("Here is your healthcare operations overview.")}</p></div>
+					<button type="button" class="hms-button hms-customize">${__("Customize widgets")}</button>
 					<div class="hms-range"></div>
 				</div>
 				<div class="hms-dashboard-status" role="alert" hidden></div>
@@ -187,33 +213,42 @@ class HealthcareAdminDashboard {
 						</div>
 					</div>
 				</section>
-				<div class="hms-kpis">
-					${this.kpiCard("opdVisits", __("OPD Visits"), "patient-appointment", "calendar")}
+				<div class="hms-kpis" data-widget="kpis">
+					${this.kpiCard("opdVisits", __("Appointments Created"), "patient-appointment", "calendar")}
 					${this.kpiCard("ipdAdmissions", __("IPD Admissions"), "inpatient-record", "bed")}
 					${this.kpiCard("laboratoryVisits", __("Laboratory Visits"), "lab-test", "flask")}
 					${this.kpiCard("bills", __("Paid Bill Value"), "sales-invoice", "receipt")}
+					${this.kpiCard("outstanding", __("Outstanding Balance"), "sales-invoice", "receipt")}
+					${this.kpiCard("overdue", __("Overdue Balance"), "sales-invoice", "receipt")}
+				</div>
+				<div class="hms-worklists">
+					${this.worklist("todayAppointments", __("Today's Appointments"))}
+					${this.worklist("todayAdmissions", __("Today's Admissions"))}
+					${this.worklist("todayDischarges", __("Today's Discharges"))}
 				</div>
 				<div class="hms-grid">
-					<section class="hms-card hms-chart-card">
+					<section class="hms-card hms-chart-card" data-widget="patientFootfall">
 						<div class="hms-section-heading"><h2>${__("Patient Footfall")}</h2><span>${__("New patient registrations")}</span></div>
 						<div class="hms-chart-wrap"><div class="hms-loading">${__("Loading registrations...")}</div></div>
 					</section>
-					<section class="hms-card hms-bed-card">
+					<section class="hms-card hms-bed-card" data-widget="bedOccupancy">
 						<div class="hms-section-heading"><h2>${__("Bed Occupancy")}</h2><span>${__("Live status")}</span></div>
 						<div class="hms-bed-content"><div class="hms-loading">${__("Loading beds...")}</div></div>
 					</section>
 				</div>
 				<div class="hms-admin-bottom-grid">
-					<section class="hms-card hms-attention">
+					<section class="hms-card hms-attention" data-widget="attention">
 						<div class="hms-section-heading"><h2>${__("Needs Your Attention")}</h2><span>${__("Open operational items in the selected range")}</span></div>
 						<div class="hms-alerts"><div class="hms-loading">${__("Loading operational alerts...")}</div></div>
 					</section>
-					<section class="hms-card hms-quick-actions">
+					<section class="hms-card hms-quick-actions" data-widget="quickActions">
 						<div class="hms-section-heading"><h2>${__("Quick Actions")}</h2><span>${__("Common admin tasks")}</span></div>
 						<div class="hms-actions">
 							${this.actionLink("hr-setup", __("HRMS"), "users", __("Manage employee records"))}
 							${this.actionLink("patient", __("Patients"), "patient", __("View patient records"))}
 							${this.actionLink("user", __("Add Users"), "user", __("Manage user access"))}
+							${frappe.model.can_create("Patient Appointment") ? this.createAction("Patient Appointment", __("New appointment"), "calendar") : ""}
+							${frappe.model.can_create("Patient") ? this.createAction("Patient", __("Register patient"), "patient") : ""}
 							${this.actionLink("sales-invoice", __("Invoices"), "receipt", __("Review billing records"))}
 						</div>
 					</section>
@@ -277,6 +312,17 @@ class HealthcareAdminDashboard {
 			<div><div class="hms-kpi-label">${label}</div><div class="hms-kpi-value" data-kpi="${key}">—</div><div class="hms-kpi-note" data-kpi-note="${key}">${__("Selected date range")}</div></div>
 			<span class="hms-kpi-icon">${this.icon(icon)}</span>
 		</a>`;
+	}
+
+	worklist(key, title) {
+		return `<section class="hms-card hms-worklist" data-widget="${key}"><h2>${title}</h2><div class="hms-worklist-items" data-worklist="${key}"><div class="hms-loading">${__("Loading...")}</div></div></section>`;
+	}
+
+	createAction(doctype, label, icon) {
+		if (!frappe.model.can_create(doctype)) return "";
+		return `<button type="button" class="hms-action hms-create-action" data-create-doctype="${doctype}">
+			<span class="hms-action-mark">${this.icon(icon)}</span><span class="hms-action-copy"><strong>${label}</strong><small>${__("Create a new record")}</small></span>
+		</button>`;
 	}
 
 	actionLink(route, label, icon, description) {
@@ -356,6 +402,11 @@ class HealthcareAdminDashboard {
 			this.loadDashboard();
 		});
 		$main.on("click", ".hms-preset", (event) => this.applyPreset(event.currentTarget.dataset.preset));
+		$main.on("click", ".hms-customize", () => this.openWidgetCustomization());
+		$main.on("click", ".hms-create-action", (event) => {
+			const doctype = event.currentTarget.dataset.createDoctype;
+			if (doctype && frappe.model.can_create(doctype)) frappe.new_doc(doctype);
+		});
 		$main.on("click", ".hms-notifications", () => frappe.set_route("List", "Notification Log"));
 		$head.on("click", ".hms-header-search", () => {
 			const awesomeBar = frappe.app?.awesome_bar;
@@ -363,6 +414,7 @@ class HealthcareAdminDashboard {
 				awesomeBar.open();
 				return;
 			}
+
 			let searchDialog = frappe.searchdialog?.search;
 			if (!searchDialog && frappe.search?.SearchDialog) {
 				searchDialog = new frappe.search.SearchDialog();
@@ -374,6 +426,45 @@ class HealthcareAdminDashboard {
 				return;
 			}
 			this.showStatus(__("Frappe global search is not available."));
+		});
+	}
+
+	openWidgetCustomization() {
+		const widgets = [
+			["kpis", __("Key metrics")],
+			["todayAppointments", __("Today's appointments")],
+			["todayAdmissions", __("Today's admissions")],
+			["todayDischarges", __("Today's discharges")],
+			["patientFootfall", __("Patient registration trend")],
+			["bedOccupancy", __("Live bed board")],
+			["attention", __("Needs your attention")],
+			["quickActions", __("Quick actions")],
+		];
+		const storageKey = `hms-admin-widgets-${frappe.session.user}`;
+		const hidden = new Set((localStorage.getItem(storageKey) || "").split(",").filter(Boolean));
+		const dialog = new frappe.ui.Dialog({
+			title: __("Customize dashboard"),
+			fields: widgets.map(([name, label]) => ({
+				fieldtype: "Check",
+				fieldname: name,
+				label,
+				default: !hidden.has(name),
+			})),
+			primary_action_label: __("Save"),
+			primary_action: (values) => {
+				const hiddenWidgets = widgets.map(([name]) => name).filter((name) => !values[name]);
+				localStorage.setItem(storageKey, hiddenWidgets.join(","));
+				this.applyWidgetVisibility(hiddenWidgets);
+				dialog.hide();
+			},
+		});
+		dialog.$wrapper.addClass("hms-widget-customization-dialog");
+		dialog.show();
+	}
+
+	applyWidgetVisibility(hiddenWidgets) {
+		this.page.main.find("[data-widget]").each((_, element) => {
+			$(element).prop("hidden", hiddenWidgets.includes(element.dataset.widget));
 		});
 	}
 
@@ -437,19 +528,70 @@ class HealthcareAdminDashboard {
 		const { kpis } = data;
 		for (const [key, metric] of Object.entries(kpis)) {
 			const displayValue = key === "bills"
+				|| key === "outstanding"
+				|| key === "overdue"
 				? format_currency(Number(metric.value) || 0)
-				: metric.value.toLocaleString();
+				: (Number(metric.value) || 0).toLocaleString();
 			this.page.main.find(`[data-kpi="${key}"]`).text(metric.restricted ? "—" : displayValue);
 			const note = key === "opdVisits"
-				? __("Appointments created in selected date range")
+				? __("Created during selected date range")
 				: key === "bills"
 					? __("Paid amount in selected date range")
+					: key === "outstanding"
+						? __("Balance on invoices posted in selected date range")
+						: key === "overdue"
+							? __("Overdue balance on invoices posted in selected date range")
 					: __("Selected date range");
-			this.page.main.find(`[data-kpi-note="${key}"]`).text(metric.restricted ? __("Read permission required") : note);
+			const trendKey = { ipdAdmissions: "admissions", laboratoryVisits: "laboratory", bills: "billing" }[key];
+			const trend = trendKey ? data.trends?.[trendKey] : null;
+			const trendNote = trend
+				? trend.restricted
+						? __("Period comparison unavailable")
+						: trend.changePercent === null
+							? trend.current > 0
+								? __("New activity vs previous period")
+								: __("No activity in either period")
+							: `${trend.changePercent > 0 ? "+" : ""}${trend.changePercent}% ${__("vs previous period")}`
+				: note;
+			this.page.main.find(`[data-kpi-note="${key}"]`).text(
+				metric.restricted ? __("Read permission required") : trendNote
+			);
 		}
+		this.renderWorklists(data.operations || {});
 		this.renderFootfall(data.patientFootfall);
 		this.renderBeds(data.bedOccupancy);
 		this.renderAttention(data.attention, data.bedOccupancy);
+	}
+
+	renderWorklists(operations) {
+		const worklists = [
+			["todayAppointments", "Patient Appointment", __("Open to check in"), (record) =>
+				`${record.appointment_time || ""} · ${record.status || ""}`],
+			["todayAdmissions", "Inpatient Record", __("Open patient record"), (record) =>
+				`${record.medical_department || ""} · ${record.status || ""}`],
+			["todayDischarges", "Inpatient Record", __("Open to complete discharge"), (record) =>
+				`${record.medical_department || ""} · ${record.status || ""}`],
+		];
+		for (const [key, doctype, action, getDetail] of worklists) {
+			const $items = this.page.main.find(`[data-worklist="${key}"]`).empty();
+			const operation = operations[key];
+			if (operation?.items === null) {
+				$items.html(`<div class="hms-chart-empty">${__("Read permission required.")}</div>`);
+				continue;
+			}
+			if (!operation?.items?.length) {
+				$items.html(`<div class="hms-chart-empty">${__("No records for today.")}</div>`);
+				continue;
+			}
+			for (const record of operation.items) {
+				const patient = frappe.utils.escape_html(record.patient_name || record.patient || record.name);
+				const detail = frappe.utils.escape_html(getDetail(record).replace(/^ · | · $/g, ""));
+				const route = doctype.toLowerCase().replace(/ /g, "-");
+				$items.append(`<a class="hms-worklist-item" href="/desk/${route}/${encodeURIComponent(record.name)}">
+					<span><strong>${patient}</strong><small>${detail}</small></span><b>${action}</b>
+				</a>`);
+			}
+		}
 	}
 
 	renderFootfall(footfall) {
@@ -465,7 +607,7 @@ class HealthcareAdminDashboard {
 		}
 		const values = footfall.points.map((point) => Number(point.count));
 		const maxValue = Math.max(0, ...values);
-		const yMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
+		const yMax = Math.max(6, Math.ceil(maxValue / 6) * 6);
 		const renderToken = this.footfallRenderToken;
 		$chart.html('<div class="hms-footfall-apex-chart"></div>');
 		const chartElement = $chart.find(".hms-footfall-apex-chart")[0];
@@ -475,7 +617,7 @@ class HealthcareAdminDashboard {
 				this.footfallChart = new ApexCharts(chartElement, {
 					chart: {
 						type: "line",
-						height: 205,
+						height: 320,
 						toolbar: { show: false },
 						zoom: { enabled: false },
 						animations: { enabled: false },
@@ -506,7 +648,7 @@ class HealthcareAdminDashboard {
 					yaxis: {
 						min: 0,
 						max: yMax,
-						tickAmount: 4,
+						tickAmount: 6,
 						labels: {
 							style: { colors: "#898697", fontSize: "10px" },
 							formatter: (value) => Math.round(value).toLocaleString(),
@@ -551,7 +693,17 @@ class HealthcareAdminDashboard {
 			<div class="hms-bed-number"><strong>${beds.availableBeds.toLocaleString()}</strong><small>${__("Available")}</small></div>
 		</div>
 		<div class="hms-meter"><div class="hms-meter-fill" style="width:${Math.min(100, beds.occupancyPercent)}%"></div></div>
-		<p class="hms-bed-caption">${beds.occupancyPercent}% ${__("occupancy")} · ${__("Current bed status")}</p>`);
+		<p class="hms-bed-caption">${beds.occupancyPercent}% ${__("occupancy")} · ${__("Live status, not date-filtered")}</p>
+		${beds.beds === null ? `<div class="hms-chart-empty">${__("Inpatient Record read permission required for patient drill-through.")}</div>` : `<div class="hms-bed-board">${(beds.beds || []).map((bed) => {
+			const unit = frappe.utils.escape_html(bed.healthcare_service_unit_name || bed.name);
+			const ward = frappe.utils.escape_html(
+				bed.service_unit_type || bed.parent_healthcare_service_unit || __("Unassigned ward")
+			);
+			const status = frappe.utils.escape_html(bed.occupancy_status || __("Unknown"));
+			const route = bed.inpatient_record ? "inpatient-record" : "healthcare-service-unit";
+			const record = bed.inpatient_record || bed.name;
+			return `<a class="hms-bed-row" href="/desk/${route}/${encodeURIComponent(record)}"><span>${ward} · ${unit}</span><small>${status}</small></a>`;
+		}).join("")}</div>`}`);
 	}
 
 	renderAttention(attention, beds) {
@@ -561,7 +713,9 @@ class HealthcareAdminDashboard {
 		} else if (attention.pendingLabTests.length) {
 			for (const test of attention.pendingLabTests) {
 				const name = test.lab_test_name || test.patient_name || test.name;
-				alerts.push(this.alertHtml("warning", __("Pending laboratory work"), `${name} · ${test.status}`, "lab-test", test.name));
+				const overdue = test.overdue_days ? __(" · Overdue {0} days", [test.overdue_days]) : "";
+				const assigned = test.practitioner_name ? __(" · Assigned to {0}", [test.practitioner_name]) : "";
+				alerts.push(this.alertHtml("warning", __("Pending laboratory work · {0}", [test.priority]), `${name} · ${test.status}${overdue}${assigned}`, "lab-test", test.name));
 			}
 		}
 		if (attention.overdueBills === null) {

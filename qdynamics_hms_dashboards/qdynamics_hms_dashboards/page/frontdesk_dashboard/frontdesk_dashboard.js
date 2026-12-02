@@ -85,7 +85,10 @@ class FrontdeskDashboard {
 			.fd-operation-panel { display:flex; flex-direction:column; }
 			.fd-operation-list { display:grid; grid-auto-rows:min-content; flex:1; min-height:0; gap:8px; align-content:start; overflow-y:auto; padding-right:4px; }
 			.fd-operation { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px 12px; min-height:62px; padding:10px 12px; border:1px solid #f0eef4; border-radius:10px; background:#fff; color:inherit; text-align:left; cursor:pointer; }
+			.fd-arrival-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }
+			.fd-check-in { padding:7px 10px; border:0; border-radius:8px; color:#fff; background:#51448f; font-size:10px; font-weight:700; cursor:pointer; }
 			.fd-operation:hover { border-color:#d9d2ec; background:#fcfbfe; }
+			.fd-patient-link { justify-self:end; color:#685ba5; font-size:10px; font-weight:700; text-decoration:none; white-space:nowrap; }
 			.fd-operation-copy { min-width:0; }
 			.fd-operation-copy strong { display:block; overflow:hidden; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 			.fd-operation-copy small { display:block; margin-top:4px; overflow:hidden; color:#858294; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
@@ -153,22 +156,42 @@ class FrontdeskDashboard {
 				</section>
 				<section class="fd-kpis" aria-label="${__("Front desk summary for selected date range")}">
 					${this.kpi("appointments", __("Appointments Created Today"), "patient-appointment", "calendar", __("Created today"))}
-					${this.kpi("pendingCheckIns", __("Lab Test"), "lab-test", "clock", __("Lab Tests in selected period"))}
-					${this.kpi("checkedIn", __("IPD"), "inpatient-record", "check", __("Inpatient Records in selected period"))}
+					${this.kpi("appointmentsCreated", __("Appointments Created in Range"), "patient-appointment", "calendar", __("Created during selected range"))}
+					${this.kpi("scheduledAppointments", __("Appointments Scheduled"), "patient-appointment", "calendar", __("Scheduled in selected date range"))}
+					${this.kpi("pendingCheckIns", __("Draft Lab Tests to Follow Up"), "lab-test", "clock", __("Selected date range"))}
+					${this.kpi("checkedIn", __("Active Inpatients"), "inpatient-record", "bed", __("Live inpatient records"))}
 					${this.kpi("bills", __("Paid Bill Value"), "sales-invoice", "receipt", __("Paid amount in selected date range"))}
+					${this.kpi("outstanding", __("Outstanding Balance"), "sales-invoice", "receipt", __("Invoices posted in selected date range"))}
+					${this.kpi("overdue", __("Overdue Balance"), "sales-invoice", "receipt", __("Past-due invoices in selected date range"))}
 				</section>
 				<div class="fd-operations">
 					<section class="fd-card fd-panel fd-operation-panel">
-						<div class="fd-section-heading"><h2>${__("Pending Appointments")}</h2><span class="fd-operation-count" data-operation-count="pendingAppointments">—</span></div>
-						<div class="fd-operation-list" data-operation-list="pendingAppointments"><div class="fd-message">${__("Loading appointments...")}</div></div>
+						<div class="fd-section-heading"><h2>${__("Today's Arrivals & Waiting Queue")}</h2><span class="fd-operation-count" data-operation-count="arrivals">—</span></div>
+						<div class="fd-operation-list" data-operation-list="arrivals"><div class="fd-message">${__("Loading today's arrivals...")}</div></div>
 					</section>
 					<section class="fd-card fd-panel fd-operation-panel">
-						<div class="fd-section-heading"><h2>${__("Lab Test Follow-up")}</h2><span class="fd-operation-count" data-operation-count="labTests">—</span></div>
+						<div class="fd-section-heading"><h2>${__("Upcoming Appointments")}</h2><span class="fd-operation-count" data-operation-count="upcomingAppointments">—</span></div>
+						<div class="fd-operation-list" data-operation-list="upcomingAppointments"><div class="fd-message">${__("Loading upcoming appointments...")}</div></div>
+					</section>
+					<section class="fd-card fd-panel fd-operation-panel">
+						<div class="fd-section-heading"><h2>${__("Overdue / Unresolved Appointments")}</h2><span class="fd-operation-count" data-operation-count="overdueAppointments">—</span></div>
+						<div class="fd-operation-list" data-operation-list="overdueAppointments"><div class="fd-message">${__("Loading unresolved appointments...")}</div></div>
+					</section>
+					<section class="fd-card fd-panel fd-operation-panel">
+						<div class="fd-section-heading"><h2>${__("Draft Lab Test Follow-up")}</h2><span class="fd-operation-count" data-operation-count="labTests">—</span></div>
 						<div class="fd-operation-list" data-operation-list="labTests"><div class="fd-message">${__("Loading lab tests...")}</div></div>
 					</section>
 					<section class="fd-card fd-panel fd-operation-panel">
-						<div class="fd-section-heading"><h2>${__("Inpatient Activity")}</h2><span class="fd-operation-count" data-operation-count="inpatients">—</span></div>
+						<div class="fd-section-heading"><h2>${__("Active Inpatients")}</h2><span class="fd-operation-count" data-operation-count="inpatients">—</span></div>
 						<div class="fd-operation-list" data-operation-list="inpatients"><div class="fd-message">${__("Loading inpatient records...")}</div></div>
+					</section>
+					<section class="fd-card fd-panel fd-operation-panel">
+						<div class="fd-section-heading"><h2>${__("Admissions Today")}</h2><span class="fd-operation-count" data-operation-count="todayAdmissions">—</span></div>
+						<div class="fd-operation-list" data-operation-list="todayAdmissions"><div class="fd-message">${__("Loading admissions...")}</div></div>
+					</section>
+					<section class="fd-card fd-panel fd-operation-panel">
+						<div class="fd-section-heading"><h2>${__("Discharges Due / Overdue")}</h2><span class="fd-operation-count" data-operation-count="todayDischarges">—</span></div>
+						<div class="fd-operation-list" data-operation-list="todayDischarges"><div class="fd-message">${__("Loading discharges...")}</div></div>
 					</section>
 					<section class="fd-card fd-panel">
 						<div class="fd-section-heading"><h2>${__("Quick Actions")}</h2><span>${__("Common reception tasks")}</span></div>
@@ -297,6 +320,20 @@ class FrontdeskDashboard {
 		this.page.main.on("click", ".fd-operation", (event) => {
 			frappe.set_route("Form", $(event.currentTarget).data("doctype"), $(event.currentTarget).data("name"));
 		});
+		this.page.main.on("click", ".fd-check-in", (event) => {
+			event.stopPropagation();
+			if (!frappe.model.can_write("Patient Appointment")) return;
+			const appointmentId = event.currentTarget.dataset.name;
+			frappe.call({
+				method: "healthcare.healthcare.doctype.patient_appointment.patient_appointment.check_in_appointment",
+				args: { appointment_id: appointmentId },
+				freeze: true,
+				callback: (response) => {
+					if (!response.exc) this.loadDashboard();
+				},
+				error: (error) => this.showStatus(error?.message || __("Could not check in this appointment.")),
+			});
+		});
 	}
 
 	today() {
@@ -383,35 +420,63 @@ class FrontdeskDashboard {
 		);
 		for (const [key, metric] of Object.entries(data.kpis || {})) {
 			const displayValue =
-				key === "bills" ? format_currency(Number(metric.value) || 0) : metric.value ?? "—";
+				["bills", "outstanding", "overdue"].includes(key)
+					? format_currency(Number(metric.value) || 0)
+					: metric.value ?? "—";
 			this.page.main.find(`[data-kpi="${key}"]`).text(metric.restricted ? __("No access") : displayValue);
 			if (metric.restricted) {
 				this.page.main.find(`[data-kpi-note="${key}"]`).text(__("Permission required"));
 			}
 		}
+		this.page.main.find('[data-kpi-note="appointments"]').text(__("Created today, independent of date filter"));
 		this.renderOperations(data.operations || {});
 	}
 
 	renderOperations(operations) {
-		this.renderOperationList("pendingAppointments", operations.pendingAppointments, "Patient Appointment", (record) => ({
+		this.renderOperationList("arrivals", operations.arrivals, "Patient Appointment", (record) => ({
 			title: record.patient_name || __("Patient not listed"),
 			subtitle: [frappe.datetime.str_to_user(record.appointment_date), record.appointment_time].filter(Boolean).join(" · "),
-			detail: __("Encounter not created"),
-		}), __("No pending appointments in this date range."));
+			detail: record.minutes_past_appointment
+				? __("{0} min past scheduled time", [record.minutes_past_appointment])
+				: __("Scheduled arrival"),
+		}), __("No arrivals scheduled for today."));
+		this.renderOperationList("upcomingAppointments", operations.upcomingAppointments, "Patient Appointment", (record) => ({
+			title: record.patient_name || __("Patient not listed"),
+			subtitle: [frappe.datetime.str_to_user(record.appointment_date), record.appointment_time].filter(Boolean).join(" · "),
+			detail: record.status || __("Scheduled"),
+		}), __("No upcoming appointments in this date range."));
+		this.renderOperationList("overdueAppointments", operations.overdueAppointments, "Patient Appointment", (record) => ({
+			title: record.patient_name || __("Patient not listed"),
+			subtitle: [frappe.datetime.str_to_user(record.appointment_date), record.appointment_time].filter(Boolean).join(" · "),
+			detail: __("Overdue · Encounter not created"),
+		}), __("No overdue unresolved appointments."));
 		this.renderOperationList("labTests", operations.labTests, "Lab Test", (record) => ({
 			title: record.lab_test_name || __("Laboratory Test"),
 			subtitle: record.patient_name || __("Patient not listed"),
 			detail: record.expected_result_date
-				? __("Expected {0}", [frappe.datetime.str_to_user(record.expected_result_date)])
+				? record.expected_result_date < frappe.datetime.get_today()
+					? __("Overdue · Expected {0}", [frappe.datetime.str_to_user(record.expected_result_date)])
+					: __("Expected {0}", [frappe.datetime.str_to_user(record.expected_result_date)])
 				: __("Result date not set"),
 		}));
 		this.renderOperationList("inpatients", operations.inpatients, "Inpatient Record", (record) => ({
 			title: record.patient_name || record.name,
 			subtitle: record.medical_department || __("Department not listed"),
 			detail: record.expected_discharge
-				? __("Expected discharge {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
+				? record.expected_discharge < frappe.datetime.get_today()
+					? __("Discharge overdue · {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
+					: __("Expected discharge {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
 				: __("Scheduled {0}", [frappe.datetime.str_to_user(record.scheduled_date)]),
 		}));
+		for (const key of ["todayAdmissions", "todayDischarges"]) {
+			this.renderOperationList(key, operations[key], "Inpatient Record", (record) => ({
+				title: record.patient_name || record.name,
+				subtitle: record.status || "",
+				detail: key === "todayDischarges" && record.expected_discharge < frappe.datetime.get_today()
+					? __("Overdue since {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
+					: __("Expected {0}", [frappe.datetime.str_to_user(record.expected_discharge || record.scheduled_date)]),
+			}));
+		}
 	}
 
 	renderOperationList(key, operation, doctype, getContent, emptyMessage = __("No records need follow-up.")) {
@@ -433,11 +498,19 @@ class FrontdeskDashboard {
 			const content = getContent(record);
 			const status = frappe.utils.escape_html(record.status || __("Open"));
 			const statusClass = status.toLowerCase().replace(/[^a-z]+/g, "-");
+			const canCheckIn =
+				key === "arrivals" &&
+				record.status !== "Checked In" &&
+				frappe.model.can_write("Patient Appointment");
 			$list.append(`
+				<div class="fd-arrival-row">
 				<button type="button" class="fd-operation" data-doctype="${doctype}" data-name="${frappe.utils.escape_html(record.name)}">
 					<span class="fd-operation-copy"><strong>${frappe.utils.escape_html(content.title)}</strong><small>${frappe.utils.escape_html(content.subtitle)} · ${frappe.utils.escape_html(content.detail)}</small></span>
 					<span class="fd-status ${statusClass}">${status}</span>
 				</button>
+				${canCheckIn ? `<button type="button" class="fd-check-in" data-name="${frappe.utils.escape_html(record.name)}">${__("Check in")}</button>` : ""}
+				</div>
+				${record.patient ? `<a class="fd-patient-link" href="/desk/patient/${encodeURIComponent(record.patient)}">${__("Patient record")}</a>` : ""}
 			`);
 		}
 	}

@@ -1,8 +1,8 @@
 ### Qdynamics Hms Dashboards
 
 Role-based dashboards for healthcare operations in Frappe Desk. The app provides separate
-Healthcare Admin, Doctor, and Front Desk dashboards with date filters, operational summaries,
-record lists, and role-appropriate quick actions.
+Healthcare Admin, Doctor, Front Desk, and Nursing Station dashboards with date filters, operational
+summaries, record lists, and role-appropriate quick actions.
 
 ### Healthcare Admin Dashboard
 
@@ -13,15 +13,22 @@ The native Desk Page is available at `/desk/healthcare/healthcare-admin-dashboar
 The dashboard includes:
 
 - Date-range filters and presets for common reporting periods.
-- OPD Visits, IPD Admissions, Laboratory Visits, and Paid Bill Value KPIs. Paid Bill Value is
-  calculated from submitted, non-return Sales Invoices as `grand_total - outstanding_amount`.
+- Appointments Created, IPD Admissions, Laboratory Visits, Paid Bill Value, Outstanding Balance, and
+  Overdue Balance KPIs. Appointment counts are appointments created in the selected range, not
+  completed visits. Billing metrics use submitted, non-return invoices posted in that range.
+- Period-over-period changes for admissions, laboratory workload, and paid billing. Bed occupancy
+  is explicitly a live snapshot and is not date-filtered.
 - A Patient Footfall line chart showing daily new registrations, with dates on the X-axis,
   numeric patient counts on the Y-axis, and point tooltips. It uses ApexCharts, loaded from a
   pinned jsDelivr asset when the chart is needed.
-- A live Bed Occupancy summary based on leaf Healthcare Service Unit records flagged
-  `inpatient_occupancy`, using `occupancy_status` to distinguish occupied and vacant beds.
-- A Needs Your Attention list for pending laboratory work and overdue bills, plus bed availability.
-- Quick links to HRMS, Patients, Add Users, and Invoices.
+- A live ward/bed board based on leaf Healthcare Service Unit records flagged `inpatient_occupancy`,
+  including individual status and links to occupied inpatient records.
+- Today's appointment, admission, and discharge worklists, with links to open the corresponding
+  records. Discharge completion remains an Inpatient Record workflow action.
+- A Needs Your Attention list containing Draft (pending) lab tests with due/overdue time and assigned
+  practitioner, overdue bills, and bed availability.
+- Common links to HRMS, Patients, Add Users, and Invoices, plus create actions shown only when the
+  signed-in user can create the corresponding record. Dashboard sections can be hidden per user.
 
 The API is in `qdynamics_hms_dashboards.api.healthcare_admin_dashboard`. It enforces the `Admin`
 role and checks DocType read permission for dashboard queries.
@@ -34,17 +41,15 @@ The native Desk Page is available at `/desk/healthcare/frontdesk-dashboard` to u
 
 The dashboard defaults to today and includes:
 
-- Appointments Created Today, Lab Test, IPD, and Paid Bill Value KPIs. The appointment KPI counts
-  records created today, independently of the selected date range. Paid Bill Value uses submitted,
-  non-return Sales Invoices and the paid amount (`grand_total - outstanding_amount`) for the
-  selected posting-date range.
-- A Pending Appointments list for active appointments in the selected range that do not yet have a
-  linked Patient Encounter.
-- Lab Test Follow-up and Inpatient Activity lists. The activity cards have fixed heights and
-  scrollable content.
-- Nine Quick Actions arranged in a three-column grid: create an invoice, patient, appointment, lab
-  test, or inpatient record; or open the patient, appointment, lab-test, and inpatient directories.
-  Create actions are shown only when the user has permission to create that DocType.
+- Appointment counts created today, created during the selected range, and scheduled during that
+  range are separate. Billing shows paid, outstanding, and overdue values for invoices posted in
+  the selected range.
+- Today's arrivals and waiting queue, upcoming appointments, and a separate overdue/unresolved
+  appointment list. The estimated time past an appointment slot is not a recorded check-in wait time.
+- Draft Lab Test follow-up only, current active inpatients, today's admissions, and discharges due or
+  overdue. Lists link directly to the appointment, patient, or inpatient record.
+- Quick Actions for common reception tasks. Create actions are shown only when the user has
+  permission to create that DocType.
 
 The API is in `qdynamics_hms_dashboards.api.frontdesk_dashboard`. It enforces the `Frontdesk` role,
 checks DocType permissions, and uses permission-aware queries. The app's migrations add read/create
@@ -57,10 +62,12 @@ The native Desk Page is available at `/desk/healthcare/nursing-station-dashboard
 `Nursing` role. A migration creates this dashboard-only role. Users also need the existing
 `Nursing User` role for the healthcare DocType permissions used by the dashboard.
 
-The dashboard includes date-range filters, Wards, Nursing Tasks, Patients, and Admission / Discharge
-Checklist KPIs, along with Inpatient Activity, Doctors' Orders, Lab Reports, and quick links to
-HRMS (`/desk/hr-setup`), Inpatient Records, Patient Directory, and Ward Directory. Inpatient
-Activity, Doctors' Orders, and Lab Reports use fixed-height, scrollable lists. The API checks
+The dashboard includes a live ward-level bed board, actionable nursing tasks due today, current
+inpatients, open/ordered patient encounters, and Draft lab tests requiring follow-up. Admission and
+discharge activity KPIs are separate from enabled checklist-template counts. Patient registrations
+and admission/discharge counts remain date-filtered, while the bed board is live. It also provides
+quick links to HRMS (`/desk/hr-setup`), Inpatient Records, Patient Directory, and Ward Directory.
+The API checks
 DocType read permissions; records and counts for Patient Encounter, Lab Test, and Nursing Checklist
 Template stay restricted unless the user's existing roles grant those permissions.
 
@@ -73,9 +80,11 @@ The native Desk Page is available at `/desk/healthcare/doctor-dashboard` to user
 role. The role assignment is defined in
 `qdynamics_hms_dashboards/page/doctor_dashboard/doctor_dashboard.json`.
 
-The dashboard shows the signed-in practitioner's appointments, patient encounters, and lab test
-results for the selected date range, plus a Patient Directory count of records created today. The
-user must be linked to exactly one active `Healthcare Practitioner` through its `user_id` field.
+The dashboard prioritizes today's scheduled appointments, shows open/ordered encounters separately
+from completed encounter history, and lists lab tests/results for the selected date range. KPI notes
+distinguish scheduled appointments and open encounters in the selected range from patients
+registered today. The user must be linked to exactly one active `Healthcare Practitioner` through
+its `user_id` field.
 Quick Actions open forms to create an encounter, appointment, or patient, or open Patient History.
 
 The API is in `qdynamics_hms_dashboards.api.doctor_dashboard`. It enforces the `Doctor` role, scopes
@@ -83,7 +92,7 @@ queries to the linked practitioner, and checks DocType read permission.
 
 ### Shared behavior and access
 
-- All three dashboards use the signed-in user's first name in the greeting and provide the native
+- All four dashboards use the signed-in user's first name in the greeting and provide the native
   Frappe Awesome Bar for global search.
 - Dashboard role assignments are part of the standard Page JSON files above. `bench migrate`
   synchronizes these definitions to the site, so make role-assignment changes in the JSON rather

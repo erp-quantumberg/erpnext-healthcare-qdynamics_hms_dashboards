@@ -105,12 +105,20 @@ def get_dashboard(start_date=None, end_date=None):
 	appointment_filters = {
 		"practitioner": practitioner.name,
 		"appointment_date": date_filter,
-		"status": ["not in", ["Cancelled", "No Show"]],
+	}
+	today_appointment_filters = {
+		"practitioner": practitioner.name,
+		"appointment_date": today,
+		"status": ["in", ACTIVE_APPOINTMENT_STATUSES],
 	}
 	encounter_filters = {
 		"practitioner": practitioner.name,
 		"encounter_date": date_filter,
-		"status": ["!=", "Cancelled"],
+		"docstatus": 0,
+	}
+	all_encounter_filters = {
+		"practitioner": practitioner.name,
+		"encounter_date": date_filter,
 	}
 	lab_test_filters = {
 		"practitioner": practitioner.name,
@@ -137,20 +145,20 @@ def get_dashboard(start_date=None, end_date=None):
 		},
 		"operations": {
 			"appointments": {
-				"count": appointment_count,
+				"count": _count("Patient Appointment", today_appointment_filters),
 				"items": _get_rows(
 					"Patient Appointment",
-					["name", "patient_name", "appointment_date", "appointment_time", "status"],
-					appointment_filters,
+					["name", "patient", "patient_name", "appointment_date", "appointment_time", "status"],
+					today_appointment_filters,
 					"appointment_date asc, appointment_time asc",
 				),
 			},
 			"encounters": {
-				"count": encounter_count,
+				"count": _count("Patient Encounter", all_encounter_filters),
 				"items": _get_rows(
 					"Patient Encounter",
-					["name", "patient_name", "encounter_date", "encounter_time", "status"],
-					encounter_filters,
+					["name", "patient", "patient_name", "encounter_date", "encounter_time", "status"],
+					all_encounter_filters,
 					"encounter_date desc, encounter_time desc",
 				),
 			},

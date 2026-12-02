@@ -5,12 +5,14 @@ import frappe
 from frappe.utils import get_datetime, get_first_day, getdate, nowdate
 
 from qdynamics_hms_dashboards.api.healthcare_admin_dashboard import (
+	_comparison,
 	_count,
-	_sum,
-	_get_paid_invoice_value,
+	_get_attention,
 	_get_bed_occupancy,
+	_get_paid_invoice_value,
 	_normalize_dates,
 	_require_dashboard_access,
+	_sum,
 	get_dashboard,
 )
 
@@ -28,7 +30,7 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 		self.assertEqual(start, getdate("2026-03-04"))
 		self.assertEqual(end, getdate("2026-03-19"))
 
-	def test_opd_visits_count_appointments_created_in_selected_range(self):
+	def test_appointments_created_counts_all_statuses_in_selected_range(self):
 		start, end = getdate("2026-03-04"), getdate("2026-03-19")
 		with (
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._require_dashboard_access"),
@@ -37,6 +39,10 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 				return_value=(start, end),
 			),
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._count") as count,
+			patch(
+				"qdynamics_hms_dashboards.api.healthcare_admin_dashboard._sum",
+				return_value={"value": 0.0, "restricted": False},
+			),
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._get_paid_invoice_value"),
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._get_patient_footfall"),
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._get_bed_occupancy"),
@@ -51,8 +57,11 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 					"between",
 					[get_datetime("2026-03-04 00:00:00"), get_datetime("2026-03-19 23:59:59")],
 				],
-				"status": ["not in", ["Cancelled", "No Show"]],
 			},
+		)
+		count.assert_any_call(
+			"Lab Test",
+			{"date": ["between", [start, end]]},
 		)
 
 	def test_range_rejects_reversed_dates(self):
@@ -78,7 +87,10 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 		query.run.return_value = [frappe._dict(total=1250.50)]
 
 		with (
-			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._can_read", return_value=True),
+			patch(
+				"qdynamics_hms_dashboards.api.healthcare_admin_dashboard._can_read",
+				side_effect=lambda doctype: doctype == "Healthcare Service Unit",
+			),
 			patch(
 				"qdynamics_hms_dashboards.api.healthcare_admin_dashboard.frappe.qb.get_query",
 				return_value=query,
@@ -123,6 +135,69 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 		self.assertEqual(result["occupied"], 3)
 		self.assertEqual(result["availableBeds"], 1)
 		self.assertEqual(result["occupancyPercent"], 75)
+
+	def test_bed_board_includes_service_unit_type(self):
+		count_query = MagicMock()
+		count_query.groupby.return_value.run.return_value = []
+		bed_query = MagicMock()
+		bed_query.run.return_value = [
+			frappe._dict(name="GW-Bed-04", service_unit_type="General Ward"),
+		]
+		occupant_query = MagicMock()
+		occupant_query.run.return_value = []
+
+		with (
+			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._can_read", return_value=True),
+			patch(
+				"qdynamics_hms_dashboards.api.healthcare_admin_dashboard.frappe.qb.get_query",
+				side_effect=[count_query, bed_query, occupant_query],
+			) as get_query,
+		):
+			result = _get_bed_occupancy()
+
+		self.assertEqual(result["beds"][0]["service_unit_type"], "General Ward")
+		get_query.assert_any_call(
+			"Healthcare Service Unit",
+			fields=[
+				"name",
+				"healthcare_service_unit_name",
+				"parent_healthcare_service_unit",
+				"service_unit_type",
+				"occupancy_status",
+			],
+			filters={"is_group": 0, "inpatient_occupancy": 1},
+			order_by="parent_healthcare_service_unit asc, healthcare_service_unit_name asc",
+			ignore_permissions=False,
+		)
+
+	def test_attention_only_includes_draft_lab_tests_with_assigned_practitioner(self):
+		start, end = getdate("2026-03-01"), getdate("2026-03-31")
+		with (
+			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard.nowdate", return_value="2026-03-20"),
+			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._get_rows", return_value=[]) as get_rows,
+		):
+			_get_attention(start, end)
+
+		get_rows.assert_any_call(
+			"Lab Test",
+			["name", "patient_name", "lab_test_name", "status", "expected_result_date", "practitioner_name"],
+			{"date": ["between", [start, end]], "status": "Draft"},
+			order_by="expected_result_date asc",
+		)
+
+	def test_comparison_handles_zero_previous_period_and_restricted_metrics(self):
+		result = _comparison(
+			{"value": 3, "restricted": False},
+			{"value": 0, "restricted": False},
+		)
+		self.assertEqual(result["changePercent"], None)
+		self.assertEqual(result["current"], 3)
+		self.assertTrue(
+			_comparison(
+				{"value": None, "restricted": True},
+				{"value": 3, "restricted": False},
+			)["restricted"]
+		)
 
 	def test_admin_role_can_access_dashboard(self):
 		with patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard.frappe.get_roles", return_value=["Admin"]):

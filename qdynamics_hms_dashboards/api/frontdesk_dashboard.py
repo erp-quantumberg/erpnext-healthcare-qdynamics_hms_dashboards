@@ -1,12 +1,12 @@
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Count, Sum
-from frappe.utils import get_datetime, getdate, nowdate
+from frappe.utils import get_datetime, getdate, now_datetime, nowdate
 
 
 FRONTDESK_ROLES = {"Frontdesk"}
 ACTIVE_INPATIENT_STATUSES = ["Admission Scheduled", "Admitted", "Discharge Scheduled"]
-FOLLOW_UP_LAB_STATUSES = ["Draft", "Completed"]
+FOLLOW_UP_LAB_STATUSES = ["Draft"]
 PENDING_APPOINTMENT_STATUSES = ["Scheduled", "Open", "Confirmed", "Checked In"]
 
 
@@ -69,6 +69,21 @@ def _get_paid_invoice_value(filters):
 	return {"value": float(total), "restricted": False}
 
 
+def _get_invoice_amount(fieldname, filters):
+	if not _can_read("Sales Invoice"):
+		return {"value": None, "restricted": True}
+
+	invoice = frappe.qb.DocType("Sales Invoice")
+	rows = frappe.qb.get_query(
+		"Sales Invoice",
+		fields=[Sum(getattr(invoice, fieldname)).as_("total")],
+		filters=filters,
+		ignore_permissions=False,
+	).run(as_dict=True)
+	total = rows[0].total if rows and rows[0].total is not None else 0
+	return {"value": float(total), "restricted": False}
+
+
 def _get_rows(doctype, fields, filters, order_by):
 	if not _can_read(doctype):
 		return None
@@ -118,6 +133,30 @@ def _get_pending_appointments(filters):
 	}
 
 
+def _get_today_arrivals(today):
+	filters = {
+		"appointment_date": today,
+		"status": ["in", PENDING_APPOINTMENT_STATUSES],
+	}
+	items = _get_rows(
+		"Patient Appointment",
+		["name", "patient", "patient_name", "appointment_date", "appointment_time", "status"],
+		filters,
+		"appointment_time asc",
+	)
+	if items is not None:
+		now = get_datetime(now_datetime())
+		for item in items:
+			item["minutes_past_appointment"] = None
+			if item.status == "Checked In" and item.appointment_time:
+				appointment_datetime = get_datetime(f"{today} {item.appointment_time}")
+				item["minutes_past_appointment"] = max(int((now - appointment_datetime).total_seconds() // 60), 0)
+	return {
+		"count": _count("Patient Appointment", filters),
+		"items": items,
+	}
+
+
 @frappe.whitelist()
 def get_dashboard(start_date=None, end_date=None):
 	_require_dashboard_access()
@@ -131,14 +170,21 @@ def get_dashboard(start_date=None, end_date=None):
 	]
 	today_appointment_filters = {"creation": today_datetime_filter}
 	lab_filters = {"date": date_filter, "status": ["in", FOLLOW_UP_LAB_STATUSES]}
-	inpatient_filters = {
-		"scheduled_date": date_filter,
-		"status": ["in", ACTIVE_INPATIENT_STATUSES],
-	}
-	pending_appointment_filters = {
-		"appointment_date": date_filter,
+	upcoming_appointment_filters = {
+		"appointment_date": ["between", [max(start, today), end]],
 		"status": ["in", PENDING_APPOINTMENT_STATUSES],
 	}
+	financial_filters = {"posting_date": date_filter, "docstatus": 1, "is_return": 0}
+	overdue_invoice_filters = {
+		**financial_filters,
+		"due_date": ["<", today],
+		"outstanding_amount": [">", 0],
+	}
+	overdue_appointment_filters = {
+		"appointment_date": ["<", today],
+		"status": ["in", PENDING_APPOINTMENT_STATUSES],
+	}
+	active_inpatient_filters = {"status": ["in", ACTIVE_INPATIENT_STATUSES]}
 
 	return {
 		"dateRange": date_range,
@@ -147,20 +193,47 @@ def get_dashboard(start_date=None, end_date=None):
 				"Patient Appointment",
 				today_appointment_filters,
 			),
+			"appointmentsCreated": _count(
+				"Patient Appointment",
+				{"creation": ["between", [get_datetime(f"{start} 00:00:00"), get_datetime(f"{end} 23:59:59")]]},
+			),
+			"scheduledAppointments": _count(
+				"Patient Appointment",
+				{
+					"appointment_date": date_filter,
+					"status": ["not in", ["Cancelled", "No Show"]],
+				},
+			),
 			"pendingCheckIns": _count(
 				"Lab Test",
 				lab_filters,
 			),
 			"checkedIn": _count(
 				"Inpatient Record",
-				inpatient_filters,
+				active_inpatient_filters,
 			),
 			"bills": _get_paid_invoice_value(
-				{"posting_date": date_filter, "docstatus": 1, "is_return": 0}
+				financial_filters
 			),
+			"outstanding": _get_invoice_amount("outstanding_amount", financial_filters),
+			"overdue": _get_invoice_amount("outstanding_amount", overdue_invoice_filters),
 		},
 		"operations": {
-			"pendingAppointments": _get_pending_appointments(pending_appointment_filters),
+			"arrivals": _get_today_arrivals(today),
+			"upcomingAppointments": {
+				"count": _count("Patient Appointment", upcoming_appointment_filters)
+				if end >= today
+				else {"value": 0, "restricted": False},
+				"items": _get_rows(
+					"Patient Appointment",
+					["name", "patient", "patient_name", "appointment_date", "appointment_time", "status"],
+					upcoming_appointment_filters,
+					"appointment_date asc, appointment_time asc",
+				)
+				if end >= today
+				else [],
+			},
+			"overdueAppointments": _get_pending_appointments(overdue_appointment_filters),
 			"labTests": {
 				"count": _count("Lab Test", lab_filters),
 				"items": _get_rows(
@@ -171,7 +244,7 @@ def get_dashboard(start_date=None, end_date=None):
 				),
 			},
 			"inpatients": {
-				"count": _count("Inpatient Record", inpatient_filters),
+				"count": _count("Inpatient Record", active_inpatient_filters),
 				"items": _get_rows(
 					"Inpatient Record",
 					[
@@ -182,8 +255,32 @@ def get_dashboard(start_date=None, end_date=None):
 						"expected_discharge",
 						"medical_department",
 					],
-					inpatient_filters,
+					active_inpatient_filters,
 					"scheduled_date asc",
+				),
+			},
+			"todayAdmissions": {
+				"count": _count(
+					"Inpatient Record",
+					{"scheduled_date": today, "status": ["in", ["Admission Scheduled", "Admitted"]]},
+				),
+				"items": _get_rows(
+					"Inpatient Record",
+					["name", "patient", "patient_name", "status", "scheduled_date", "expected_discharge"],
+					{"scheduled_date": today, "status": ["in", ["Admission Scheduled", "Admitted"]]},
+					"scheduled_date asc",
+				),
+			},
+			"todayDischarges": {
+				"count": _count(
+					"Inpatient Record",
+					{"expected_discharge": ["<=", today], "status": ["in", ["Admitted", "Discharge Scheduled"]]},
+				),
+				"items": _get_rows(
+					"Inpatient Record",
+					["name", "patient", "patient_name", "status", "scheduled_date", "expected_discharge"],
+					{"expected_discharge": ["<=", today], "status": ["in", ["Admitted", "Discharge Scheduled"]]},
+					"expected_discharge asc",
 				),
 			},
 		},

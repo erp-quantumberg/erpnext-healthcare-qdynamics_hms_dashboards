@@ -64,7 +64,7 @@ class NursingStationDashboard {
 			.ns-presets { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; transform:translateY(7px); }
 			.ns-preset { height:30px; padding:0 10px; border:1px solid transparent; border-radius:7px; color:var(--ns-muted); background:#f7f6fa; font-size:11px; cursor:pointer; }
 			.ns-preset:hover,.ns-preset.active { border-color:#ddd7f0; color:#51448f; background:#f2effa; }
-			.ns-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-bottom:22px; }
+			.ns-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; margin-bottom:22px; }
 			.ns-kpi { --ns-shadow:rgba(69,61,137,.12); display:flex; align-items:flex-start; justify-content:space-between; min-height:122px; padding:18px; border:1px solid transparent; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(105deg,rgba(69,61,137,.42),rgba(200,73,154,.26)) border-box; box-shadow:0 5px 16px var(--ns-shadow); color:inherit; text-decoration:none!important; transition:transform .16s,box-shadow .16s; }
 			.ns-kpi:nth-child(even) { --ns-shadow:rgba(200,73,154,.12); background:linear-gradient(#fff,#fff) padding-box,linear-gradient(105deg,rgba(200,73,154,.26),rgba(69,61,137,.42)) border-box; }
 			.ns-kpi:hover { transform:translateY(-2px); box-shadow:0 9px 22px var(--ns-shadow); }
@@ -94,13 +94,16 @@ class NursingStationDashboard {
 			.ns-status.discharge-scheduled,.ns-status.completed { color:#a16c2e; background:#fff5e9; }
 			.ns-status.draft,.ns-status.admission-scheduled { color:#695b9d; background:#f2effa; }
 			.ns-message { display:grid; place-items:center; min-height:120px; color:#8a8799; font-size:12px; text-align:center; }
+			.ns-bed-board { display:grid; gap:7px; max-height:245px; overflow:auto; }
+			.ns-bed-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid #f0eef4; border-radius:9px; color:#51448f; font-size:11px; text-decoration:none!important; }
+			.ns-bed-row small,.ns-task-meta { color:#858294; font-size:10px; }
 			.ns-status-message { margin:0 0 14px; color:#bd547a; font-size:12px; }
 			.ns-quick-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:10px; }
 			.ns-quick-link { display:flex; align-items:center; min-width:0; gap:9px; min-height:54px; padding:10px 12px; border:1px solid transparent; border-radius:10px; color:#51448f; background:linear-gradient(105deg,rgba(69,61,137,.09),rgba(200,73,154,.10)) padding-box,linear-gradient(105deg,rgba(69,61,137,.30),rgba(200,73,154,.32)) border-box; box-shadow:0 3px 10px rgba(69,61,137,.08); font-size:11px; font-weight:650; text-align:left; text-decoration:none!important; transition:transform .16s,box-shadow .16s; }
 			.ns-quick-link:hover { transform:translateY(-1px); color:#453D89; box-shadow:0 6px 15px rgba(119,70,153,.15); }
 			.ns-quick-link svg { flex:0 0 18px; }
 			.ns-quick-link span { min-width:0; overflow-wrap:anywhere; }
-			@media(max-width:980px) { .ns-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+			@media(max-width:980px) { 			.ns-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 			@media(max-width:650px) {
 				.nursing-dashboard { padding:15px 12px 26px; }
 				.page-head .ns-page-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); }
@@ -151,15 +154,22 @@ class NursingStationDashboard {
 					</div>
 				</section>
 				<section class="ns-kpis" aria-label="${__("Nursing station summary")}">
-					${this.kpi("wards", __("Wards/Beds"), "healthcare-service-unit", "bed", __("Inpatient service units"))}
-					${this.kpi("nursingTasks", __("Nursing Tasks"), "nursing-task", "check", __("Tasks scheduled in range"))}
+					${this.kpi("wards", __("Wards/Beds"), "healthcare-service-unit", "bed", __("Live bed status"))}
+					${this.kpi("nursingTasks", __("Nursing Tasks Due Today"), "nursing-task", "check", __("Pending tasks for today"))}
 					${this.kpi("patients", __("Patients"), "patient", "patient", __("Registered in selected range"))}
-					${this.kpi("checklists", __("Admission / Discharge"), "nursing-checklist-template", "clipboard", __("Enabled checklist templates"))}
+					${this.kpi("admissions", __("Admissions"), "inpatient-record", "bed", __("Admitted in selected date range"))}
+					${this.kpi("discharges", __("Completed Discharges"), "inpatient-record", "check", __("Discharged in selected date range"))}
+					${this.kpi("checklists", __("Checklist Templates"), "nursing-checklist-template", "clipboard", __("Enabled templates, not activity"))}
 				</section>
 				<div class="ns-operations">
-					${this.panel("inpatients", __("Inpatient Activity"), __("Admission activity in range"))}
-					${this.panel("doctorOrders", __("Doctors' Orders"), __("Patient encounters by practitioner"))}
-					${this.panel("labReports", __("Lab Reports"), __("Tests requiring follow-up"))}
+					${this.panel("nursingTasks", __("Nursing Tasks Due Today"), __("Assigned, due, and overdue tasks"))}
+					<section class="ns-card ns-operation-panel">
+						<div class="ns-section-heading"><h2>${__("Ward Bed Board")}</h2><span>${__("Live status")}</span></div>
+						<div class="ns-bed-board" data-bed-board><div class="ns-message">${__("Loading beds...")}</div></div>
+					</section>
+					${this.panel("inpatients", __("Current Inpatients"), __("Active inpatient records"))}
+					${this.panel("doctorOrders", __("Open Patient Encounters"), __("Draft encounters in the selected date range"))}
+					${this.panel("labReports", __("Pending Lab Tests"), __("Draft tests requiring follow-up"))}
 					<section class="ns-card">
 						<div class="ns-section-heading"><h2>${__("Quick Links")}</h2><span>${__("Common nursing tasks")}</span></div>
 						<div class="ns-quick-links">
@@ -374,25 +384,55 @@ class NursingStationDashboard {
 				this.page.main.find(`[data-kpi-note="${key}"]`).text(__("Read permission required"));
 			}
 		}
+		this.renderBedBoard(data.operations?.bedBoard);
+		this.renderOperationList("nursingTasks", data.operations?.nursingTasks, "Nursing Task", (record) => ({
+			title: record.title || record.activity || __("Nursing task"),
+			subtitle: `${record.patient_name || record.patient || __("Patient not listed")} · ${record.user || __("Unassigned")}`,
+			detail: record.requested_end_time
+				? `${__("Due")} ${frappe.datetime.str_to_user(record.requested_end_time)}${record.overdue_minutes ? ` · ${__("Overdue {0} min", [record.overdue_minutes])}` : ""} · ${__("Priority")} ${record.priority}`
+				: __("Due time not set"),
+		}), __("No pending nursing tasks due today."));
 		this.renderOperationList("inpatients", data.operations?.inpatients, "Inpatient Record", (record) => ({
 			title: record.patient_name || record.name,
 			subtitle: record.medical_department || __("Department not listed"),
 			detail: record.expected_discharge
-				? __("Expected discharge {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
+				? record.expected_discharge < frappe.datetime.get_today()
+					? __("Discharge overdue · {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
+					: __("Expected discharge {0}", [frappe.datetime.str_to_user(record.expected_discharge)])
 				: __("Scheduled {0}", [frappe.datetime.str_to_user(record.scheduled_date)]),
 		}), __("No inpatient activity in this date range."));
 		this.renderOperationList("doctorOrders", data.operations?.doctorOrders, "Patient Encounter", (record) => ({
 			title: record.patient_name || __("Patient not listed"),
 			subtitle: record.practitioner_name || __("Practitioner not listed"),
 			detail: [frappe.datetime.str_to_user(record.encounter_date), record.encounter_time].filter(Boolean).join(" · "),
-		}), __("No patient encounters in this date range."));
+		}), __("No open encounters in this date range."));
 		this.renderOperationList("labReports", data.operations?.labReports, "Lab Test", (record) => ({
 			title: record.lab_test_name || __("Laboratory Test"),
 			subtitle: record.patient_name || __("Patient not listed"),
 			detail: record.expected_result_date
 				? __("Expected {0}", [frappe.datetime.str_to_user(record.expected_result_date)])
 				: __("Result date not set"),
-		}), __("No lab reports need follow-up in this date range."));
+		}), __("No draft lab reports need follow-up in this date range."));
+	}
+
+	renderBedBoard(board) {
+		const $board = this.page.main.find("[data-bed-board]").empty();
+		if (!board || board.restricted || board.beds === null) {
+			$board.html(`<div class="ns-message">${__("Healthcare Service Unit read permission required.")}</div>`);
+			return;
+		}
+		if (!board.beds.length) {
+			$board.html(`<div class="ns-message">${__("No inpatient beds are configured.")}</div>`);
+			return;
+		}
+		for (const bed of board.beds) {
+			const route = bed.inpatient_record ? "inpatient-record" : "healthcare-service-unit";
+			const record = bed.inpatient_record || bed.name;
+			$board.append(`<a class="ns-bed-row" href="/desk/${route}/${encodeURIComponent(record)}">
+				<span>${frappe.utils.escape_html(bed.service_unit_type || bed.parent_healthcare_service_unit || __("Unassigned ward"))} · ${frappe.utils.escape_html(bed.healthcare_service_unit_name || bed.name)}</span>
+				<small>${frappe.utils.escape_html(bed.occupancy_status || __("Unknown"))}</small>
+			</a>`);
+		}
 	}
 
 	renderOperationList(key, operation, doctype, getContent, emptyMessage) {

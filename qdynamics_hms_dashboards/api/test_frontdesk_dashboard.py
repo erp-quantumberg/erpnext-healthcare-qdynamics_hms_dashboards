@@ -42,6 +42,10 @@ class TestFrontdeskDashboard(unittest.TestCase):
 				"qdynamics_hms_dashboards.api.frontdesk_dashboard._get_paid_invoice_value",
 				return_value={"value": 1250.5, "restricted": False},
 			) as paid_invoice_value,
+			patch(
+				"qdynamics_hms_dashboards.api.frontdesk_dashboard._get_invoice_amount",
+				return_value={"value": 250.0, "restricted": False},
+			),
 		):
 			result = get_dashboard("2026-03-04", "2026-03-19")
 
@@ -54,9 +58,16 @@ class TestFrontdeskDashboard(unittest.TestCase):
 				],
 			},
 		)
+		count.assert_any_call(
+			"Lab Test",
+			{
+				"date": ["between", list(selected_range)],
+				"status": ["in", ["Draft"]],
+			},
+		)
 		pending_appointments.assert_called_once_with(
 			{
-				"appointment_date": ["between", list(selected_range)],
+				"appointment_date": ["<", today],
 				"status": ["in", ["Scheduled", "Open", "Confirmed", "Checked In"]],
 			}
 		)
