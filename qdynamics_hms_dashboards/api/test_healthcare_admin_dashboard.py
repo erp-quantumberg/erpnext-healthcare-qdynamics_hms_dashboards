@@ -10,6 +10,7 @@ from qdynamics_hms_dashboards.api.healthcare_admin_dashboard import (
 	_get_attention,
 	_get_bed_occupancy,
 	_get_paid_invoice_value,
+	_get_trend_series,
 	_normalize_dates,
 	_require_dashboard_access,
 	_sum,
@@ -48,7 +49,7 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._get_bed_occupancy"),
 			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._get_attention"),
 		):
-			get_dashboard("2026-03-04", "2026-03-19")
+			result = get_dashboard("2026-03-04", "2026-03-19")
 
 		count.assert_any_call(
 			"Patient Appointment",
@@ -63,6 +64,18 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 			"Lab Test",
 			{"date": ["between", [start, end]]},
 		)
+		count.assert_any_call(
+			"Patient Appointment",
+			{
+				"creation": [
+					"between",
+					[get_datetime("2026-02-16 00:00:00"), get_datetime("2026-03-03 23:59:59")],
+				],
+			},
+		)
+		self.assertIn("appointments", result["trends"])
+		self.assertIn("outstanding", result["trends"])
+		self.assertIn("overdue", result["trends"])
 
 	def test_range_rejects_reversed_dates(self):
 		with self.assertRaises(frappe.ValidationError):
@@ -198,6 +211,35 @@ class TestHealthcareAdminDashboard(unittest.TestCase):
 				{"value": 3, "restricted": False},
 			)["restricted"]
 		)
+
+	def test_trend_series_groups_daily_values_into_seven_period_buckets(self):
+		start, end = getdate("2026-03-01"), getdate("2026-03-14")
+		query = MagicMock()
+		query.groupby.return_value.orderby.return_value.run.return_value = [
+			frappe._dict(date=getdate("2026-03-01"), value=1),
+			frappe._dict(date=getdate("2026-03-03"), value=2),
+			frappe._dict(date=getdate("2026-03-14"), value=3),
+		]
+
+		with (
+			patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard._can_read", return_value=True),
+			patch(
+				"qdynamics_hms_dashboards.api.healthcare_admin_dashboard.frappe.qb.get_query",
+				return_value=query,
+			),
+		):
+			series = _get_trend_series(
+				"Patient Appointment",
+				"creation",
+				{},
+				start,
+				end,
+			)
+
+		self.assertEqual(len(series), 7)
+		self.assertEqual([point["value"] for point in series], [1, 2, 0, 0, 0, 0, 3])
+		self.assertEqual(series[0]["startDate"], "2026-03-01")
+		self.assertEqual(series[-1]["endDate"], "2026-03-14")
 
 	def test_admin_role_can_access_dashboard(self):
 		with patch("qdynamics_hms_dashboards.api.healthcare_admin_dashboard.frappe.get_roles", return_value=["Admin"]):

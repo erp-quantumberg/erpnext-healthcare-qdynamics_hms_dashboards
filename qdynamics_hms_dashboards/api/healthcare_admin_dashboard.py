@@ -100,9 +100,9 @@ def _get_rows(doctype, fields, filters, *, limit=5, order_by=None):
 	).run(as_dict=True)
 
 
-def _comparison(current, previous):
+def _comparison(current, previous, series=None):
 	if current["restricted"] or previous["restricted"]:
-		return {"restricted": True, "current": None, "previous": None, "changePercent": None}
+		return {"restricted": True, "current": None, "previous": None, "changePercent": None, "series": []}
 
 	current_value = current["value"] or 0
 	previous_value = previous["value"] or 0
@@ -112,7 +112,52 @@ def _comparison(current, previous):
 		"current": current_value,
 		"previous": previous_value,
 		"changePercent": change_percent,
+		"series": series or [],
 	}
+
+
+def _get_trend_series(doctype, date_field, filters, start, end, *, sum_field=None, paid_value=False):
+	if not _can_read(doctype):
+		return []
+
+	table = frappe.qb.DocType(doctype)
+	date_expression = Date(getattr(table, date_field))
+	if paid_value:
+		value_expression = table.grand_total - table.outstanding_amount
+		aggregate = Sum(value_expression)
+	elif sum_field:
+		aggregate = Sum(getattr(table, sum_field))
+	else:
+		aggregate = Count(table.name)
+
+	rows = (
+		frappe.qb.get_query(
+			doctype,
+			fields=[date_expression.as_("date"), aggregate.as_("value")],
+			filters=filters,
+			ignore_permissions=False,
+		)
+		.groupby(date_expression)
+		.orderby(date_expression)
+		.run(as_dict=True)
+	)
+	daily_values = {getdate(row.date): float(row.value or 0) for row in rows}
+	period_days = (end - start).days + 1
+	bucket_count = min(7, period_days)
+	series = []
+	for index in range(bucket_count):
+		bucket_start = start + timedelta(days=(index * period_days) // bucket_count)
+		bucket_end = start + timedelta(days=((index + 1) * period_days) // bucket_count - 1)
+		value = sum(
+			count for day, count in daily_values.items()
+			if bucket_start <= day <= bucket_end
+		)
+		series.append({
+			"startDate": bucket_start.isoformat(),
+			"endDate": bucket_end.isoformat(),
+			"value": value,
+		})
+	return series
 
 
 def _get_patient_footfall(start, end):
@@ -264,6 +309,16 @@ def get_dashboard(start_date=None, end_date=None):
 	]
 	financial_filters = {"posting_date": ["between", [start, end]], "docstatus": 1, "is_return": 0}
 	previous_financial_filters = {"posting_date": previous_date_range, "docstatus": 1, "is_return": 0}
+	overdue_filters = {
+		**financial_filters,
+		"due_date": ["<", today],
+		"outstanding_amount": [">", 0],
+	}
+	previous_overdue_filters = {
+		**previous_financial_filters,
+		"due_date": ["<", today],
+		"outstanding_amount": [">", 0],
+	}
 	admission_filters = {
 		"admitted_datetime": selected_datetime_range,
 		"status": ["!=", "Cancelled"],
@@ -281,6 +336,9 @@ def get_dashboard(start_date=None, end_date=None):
 	admissions = _count("Inpatient Record", admission_filters)
 	laboratory_visits = _count("Lab Test", laboratory_filters)
 	paid_bills = _get_paid_invoice_value(financial_filters)
+	appointments_created = _count("Patient Appointment", {"creation": appointment_created_range})
+	outstanding_balance = _sum("Sales Invoice", "outstanding_amount", financial_filters)
+	overdue_balance = _sum("Sales Invoice", "outstanding_amount", overdue_filters)
 	today_appointment_filters = {
 		"appointment_date": today,
 		"status": ["not in", ["Cancelled", "No Show", "Closed"]],
@@ -297,36 +355,68 @@ def get_dashboard(start_date=None, end_date=None):
 	return {
 		"dateRange": date_range,
 		"kpis": {
-			"opdVisits": _count(
-				"Patient Appointment",
-				{"creation": appointment_created_range},
-			),
+			"opdVisits": appointments_created,
 			"ipdAdmissions": admissions,
 			"laboratoryVisits": laboratory_visits,
 			"bills": paid_bills,
-			"outstanding": _sum("Sales Invoice", "outstanding_amount", financial_filters),
-			"overdue": _sum(
-				"Sales Invoice",
-				"outstanding_amount",
-				{
-					**financial_filters,
-					"due_date": ["<", today],
-					"outstanding_amount": [">", 0],
-				},
-			),
+			"outstanding": outstanding_balance,
+			"overdue": overdue_balance,
 		},
 		"trends": {
+			"appointments": _comparison(
+				appointments_created,
+				_count("Patient Appointment", {"creation": previous_datetime_range}),
+				_get_trend_series(
+					"Patient Appointment", "creation", {"creation": appointment_created_range}, start, end
+				),
+			),
 			"admissions": _comparison(
 				admissions,
 				_count("Inpatient Record", previous_admission_filters),
+				_get_trend_series(
+					"Inpatient Record", "admitted_datetime", admission_filters, start, end
+				),
 			),
 			"laboratory": _comparison(
 				laboratory_visits,
 				_count("Lab Test", previous_laboratory_filters),
+				_get_trend_series("Lab Test", "date", laboratory_filters, start, end),
 			),
 			"billing": _comparison(
 				paid_bills,
 				_get_paid_invoice_value(previous_financial_filters),
+				_get_trend_series(
+					"Sales Invoice",
+					"posting_date",
+					financial_filters,
+					start,
+					end,
+					paid_value=True,
+				),
+			),
+			"outstanding": _comparison(
+				outstanding_balance,
+				_sum("Sales Invoice", "outstanding_amount", previous_financial_filters),
+				_get_trend_series(
+					"Sales Invoice",
+					"posting_date",
+					financial_filters,
+					start,
+					end,
+					sum_field="outstanding_amount",
+				),
+			),
+			"overdue": _comparison(
+				overdue_balance,
+				_sum("Sales Invoice", "outstanding_amount", previous_overdue_filters),
+				_get_trend_series(
+					"Sales Invoice",
+					"posting_date",
+					overdue_filters,
+					start,
+					end,
+					sum_field="outstanding_amount",
+				),
 			),
 			"bedOccupancy": {"liveSnapshot": True, "periodComparisonAvailable": False},
 		},

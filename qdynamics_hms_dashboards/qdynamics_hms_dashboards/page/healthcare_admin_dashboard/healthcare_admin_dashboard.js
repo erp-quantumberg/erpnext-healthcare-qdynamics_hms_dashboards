@@ -114,10 +114,15 @@ class HealthcareAdminDashboard {
 			.hms-kpi { --hms-kpi-shadow:rgba(69,61,137,.12); display:flex; align-items:flex-start; justify-content:space-between; min-height:122px; padding:18px; border:1px solid transparent; background:linear-gradient(#fff,#fff) padding-box,linear-gradient(105deg,rgba(69,61,137,.42),rgba(200,73,154,.26)) border-box; box-shadow:0 5px 16px var(--hms-kpi-shadow); color:inherit; text-decoration:none!important; transition:transform .16s,box-shadow .16s; }
 			.hms-kpi:nth-child(even) { --hms-kpi-shadow:rgba(200,73,154,.12); background:linear-gradient(#fff,#fff) padding-box,linear-gradient(105deg,rgba(200,73,154,.26),rgba(69,61,137,.42)) border-box; }
 			.hms-kpi:hover { transform:translateY(-2px); box-shadow:0 9px 22px var(--hms-kpi-shadow); }
+			.hms-kpi-copy { flex:1; min-width:0; }
 			.hms-kpi-label { margin-bottom:15px; color:var(--hms-muted); font-size:12px; font-weight:600; }
 			.hms-kpi-value { font-size:27px; line-height:1; letter-spacing:-.8px; font-weight:750; }
 			.hms-kpi-note { margin-top:8px; color:#9290a0; font-size:10px; }
+			.hms-kpi-side { display:flex; flex:0 0 82px; flex-direction:column; align-items:flex-end; align-self:stretch; }
 			.hms-kpi-icon { display:grid; place-items:center; width:39px; height:39px; border-radius:12px; color:#594e98; background:#f1effa; }
+			.hms-kpi-trend { display:block; width:78px; height:32px; margin-top:auto; color:var(--hms-primary); }
+			.hms-kpi-trend[hidden] { display:none; }
+			.hms-kpi-trend svg { display:block; width:100%; height:100%; overflow:visible; }
 			.hms-kpi:nth-child(2) .hms-kpi-icon { color:#ba4f8e; background:#fbf0f6; }
 			.hms-kpi:nth-child(3) .hms-kpi-icon { color:#3e9a8b; background:#edf8f5; }
 			.hms-kpi:nth-child(4) .hms-kpi-icon { color:#d28742; background:#fff5e9; }
@@ -171,6 +176,8 @@ class HealthcareAdminDashboard {
 			@media(max-width:980px) { .hms-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .hms-grid { grid-template-columns:1fr 1fr; } .hms-chart-card { grid-column:1/-1; } .hms-presets { margin-left:0; } .hms-worklists { grid-template-columns:1fr; } }
 			@media(max-width:650px) { .hms-dashboard { padding:15px 12px 26px; } .hms-dashboard-header { display:grid!important; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); } .hms-dashboard-header .standard-items-section { grid-column:3; margin-left:0; } .hms-header-search { grid-column:2; order:0; flex:0 1 auto; width:100%; max-width:460px; min-width:0; margin:0; } .hms-greeting { align-items:flex-start; flex-direction:column; gap:9px; } .hms-greeting h1 { font-size:21px; } .hms-filter-row { align-items:stretch; } .hms-filter-row label { flex:1 1 calc(50% - 8px); } .hms-filter-row input { width:100%; min-width:0; } .hms-filter-row>.hms-button { align-self:stretch; flex:1; transform:none; } .hms-presets { flex-basis:100%; transform:none; } .hms-kpis { gap:9px; } .hms-kpi { min-height:112px; padding:13px; } .hms-kpi-label { font-size:11px; } .hms-kpi-value { font-size:23px; } .hms-kpi-icon { width:33px; height:33px; border-radius:50%; } .hms-grid { grid-template-columns:1fr; gap:11px; } .hms-chart-card { grid-column:auto; } .hms-admin-bottom-grid { grid-template-columns:1fr; } .hms-card { padding:15px; } }
 			@media(max-width:650px) {
+				.hms-kpi-side { flex-basis:68px; }
+				.hms-kpi-trend { width:66px; height:28px; }
 				.page-head .hms-dashboard-header { display:flex!important; gap:4px; }
 				.hms-dashboard-header .standard-items-section { display:flex; flex:0 0 auto; align-items:center; flex-wrap:nowrap; gap:0; margin-left:0; }
 				.hms-dashboard-header .standard-items-section .page-actions { flex:0 0 auto; width:auto; max-width:none; }
@@ -309,8 +316,8 @@ class HealthcareAdminDashboard {
 
 	kpiCard(key, label, route, icon) {
 		return `<a class="hms-card hms-kpi" href="/desk/${route}" data-route="${route}">
-			<div><div class="hms-kpi-label">${label}</div><div class="hms-kpi-value" data-kpi="${key}">—</div><div class="hms-kpi-note" data-kpi-note="${key}">${__("Selected date range")}</div></div>
-			<span class="hms-kpi-icon">${this.icon(icon)}</span>
+			<div class="hms-kpi-copy"><div class="hms-kpi-label">${label}</div><div class="hms-kpi-value" data-kpi="${key}">—</div><div class="hms-kpi-note" data-kpi-note="${key}">${__("Selected date range")}</div></div>
+			<span class="hms-kpi-side"><span class="hms-kpi-icon">${this.icon(icon)}</span><span class="hms-kpi-trend" data-kpi-trend="${key}" hidden></span></span>
 		</a>`;
 	}
 
@@ -508,6 +515,7 @@ class HealthcareAdminDashboard {
 		this.clearFootfallChart();
 		this.page.main.find(".hms-range").text(`${this.startDate} – ${this.endDate}`);
 		this.page.main.find(".hms-kpi-value").text("…");
+		this.page.main.find(".hms-kpi-trend").empty().prop("hidden", true);
 		this.page.main.find(".hms-chart-wrap").html(`<div class="hms-loading">${__("Loading registrations...")}</div>`);
 		this.page.main.find(".hms-bed-content").html(`<div class="hms-loading">${__("Loading beds...")}</div>`);
 		this.page.main.find(".hms-alerts").html(`<div class="hms-loading">${__("Loading operational alerts...")}</div>`);
@@ -526,6 +534,14 @@ class HealthcareAdminDashboard {
 
 	renderDashboard(data) {
 		const { kpis } = data;
+		const trendKeys = {
+			opdVisits: "appointments",
+			ipdAdmissions: "admissions",
+			laboratoryVisits: "laboratory",
+			bills: "billing",
+			outstanding: "outstanding",
+			overdue: "overdue",
+		};
 		for (const [key, metric] of Object.entries(kpis)) {
 			const displayValue = key === "bills"
 				|| key === "outstanding"
@@ -542,8 +558,7 @@ class HealthcareAdminDashboard {
 						: key === "overdue"
 							? __("Overdue balance on invoices posted in selected date range")
 					: __("Selected date range");
-			const trendKey = { ipdAdmissions: "admissions", laboratoryVisits: "laboratory", bills: "billing" }[key];
-			const trend = trendKey ? data.trends?.[trendKey] : null;
+			const trend = data.trends?.[trendKeys[key]];
 			const trendNote = trend
 				? trend.restricted
 						? __("Period comparison unavailable")
@@ -556,11 +571,51 @@ class HealthcareAdminDashboard {
 			this.page.main.find(`[data-kpi-note="${key}"]`).text(
 				metric.restricted ? __("Read permission required") : trendNote
 			);
+			this.renderKpiTrend(key, metric, trend);
 		}
 		this.renderWorklists(data.operations || {});
 		this.renderFootfall(data.patientFootfall);
 		this.renderBeds(data.bedOccupancy);
 		this.renderAttention(data.attention, data.bedOccupancy);
+	}
+
+	renderKpiTrend(key, metric, trend) {
+		const $trend = this.page.main.find(`[data-kpi-trend="${key}"]`).empty();
+		const series = trend?.series || [];
+		if (metric.restricted || trend?.restricted || !series.length) {
+			$trend.prop("hidden", true);
+			return;
+		}
+
+		const values = series.map((point) => Number(point.value) || 0);
+		const low = Math.min(...values);
+		const high = Math.max(...values);
+		const yFor = (value) => high === low ? 16 : 26 - ((value - low) / (high - low)) * 20;
+		const coordinates = values.map((value, index) => ({
+			x: series.length === 1 ? 42 : 4 + (index * 76) / (series.length - 1),
+			y: yFor(value),
+		}));
+		const linePath = coordinates.map(({ x, y }, index) => `${index ? "L" : "M"}${x} ${y}`).join(" ");
+		const lastCoordinate = coordinates[coordinates.length - 1];
+		const lastValue = values[values.length - 1];
+		const areaPath = `${linePath} L${lastCoordinate.x} 30 L${coordinates[0].x} 30 Z`;
+		const direction = lastValue > values[0] ? "rising" : lastValue < values[0] ? "falling" : "steady";
+		const gradientId = `hms-kpi-gradient-${key}`;
+		const title = series.map(({ startDate, endDate, value }) =>
+			`${startDate === endDate ? startDate : `${startDate} – ${endDate}`}: ${(Number(value) || 0).toLocaleString()}`
+		).join(" · ");
+		$trend
+			.removeClass("rising falling steady")
+			.addClass(direction)
+			.attr("title", title)
+			.attr("aria-label", title)
+			.prop("hidden", false)
+			.html(`<svg viewBox="0 0 84 32" role="img" aria-hidden="true">
+				<defs><linearGradient id="${gradientId}" x1="0" x2="1"><stop offset="0%" stop-color="#453D89"></stop><stop offset="100%" stop-color="#C8499A"></stop></linearGradient></defs>
+				<path d="${areaPath}" fill="url(#${gradientId})" opacity=".10"></path>
+				<path d="${linePath}" fill="none" stroke="url(#${gradientId})" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+				<circle cx="${lastCoordinate.x}" cy="${lastCoordinate.y}" r="2.5" fill="#C8499A"></circle>
+			</svg>`);
 	}
 
 	renderWorklists(operations) {
