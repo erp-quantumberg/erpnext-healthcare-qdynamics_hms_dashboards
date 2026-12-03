@@ -54,3 +54,43 @@
 		});
 	});
 })();
+
+(() => {
+	const configureSidebarHeader = () => {
+		const sidebar = window.frappe?.app?.sidebar;
+		const header = sidebar?.sidebar_header;
+		if (!sidebar || !header?.wrapper?.[0]?.isConnected) return;
+
+		const trigger = sidebar.current_module === "Healthcare" ? header.$drop_icon : header.wrapper;
+		if (header.menu?.trigger_el === trigger[0]) return;
+
+		const previousTrigger = header.menu?.trigger_el;
+		header.menu?.destroy();
+		previousTrigger?.removeAttribute("aria-haspopup");
+		previousTrigger?.removeAttribute("aria-expanded");
+		header.menu = header.attach_menu(trigger);
+	};
+
+	document.addEventListener("click", (event) => {
+		if (!(event.target instanceof Element)) return;
+		if (!event.target.closest(".body-sidebar .sidebar-header .header-title")) return;
+
+		const sidebar = window.frappe?.app?.sidebar;
+		if (sidebar?.current_module !== "Healthcare") return;
+
+		event.preventDefault();
+		event.stopPropagation();
+		sidebar.sidebar_header?.menu?.close("navigate");
+		sidebar.open_module("Healthcare");
+	}, true);
+
+	if (window.frappe?.router) {
+		window.frappe.router.on("change", configureSidebarHeader);
+	}
+
+	new MutationObserver(configureSidebarHeader).observe(document.documentElement, {
+		childList: true,
+		subtree: true,
+	});
+	configureSidebarHeader();
+})();
