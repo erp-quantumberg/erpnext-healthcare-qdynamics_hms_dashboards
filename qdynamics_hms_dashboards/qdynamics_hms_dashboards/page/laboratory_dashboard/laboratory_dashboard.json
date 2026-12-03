@@ -1,0 +1,15 @@
+{
+ "doctype": "Page",
+ "name": "laboratory-dashboard",
+ "page_name": "laboratory-dashboard",
+ "title": "Laboratory Dashboard",
+ "module": "Qdynamics Hms Dashboards",
+ "standard": "Yes",
+ "system_page": 0,
+ "icon": "flask-conical",
+ "roles": [
+  {
+   "role": "Laboratory"
+  }
+ ]
+}

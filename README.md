@@ -1,8 +1,8 @@
 ### Qdynamics Hms Dashboards
 
 Role-based dashboards for healthcare operations in Frappe Desk. The app provides separate
-Healthcare Admin, Doctor, Front Desk, and Nursing Station dashboards with date filters, operational
-summaries, record lists, and role-appropriate quick actions.
+Healthcare Admin, Doctor, Front Desk, Nursing Station, and Laboratory dashboards with date filters,
+operational summaries, record lists, and role-appropriate quick actions.
 
 ### Healthcare Admin Dashboard
 
@@ -16,8 +16,9 @@ The dashboard includes:
 - Appointments Created, IPD Admissions, Laboratory Visits, Paid Bill Value, Outstanding Balance, and
   Overdue Balance KPIs. Appointment counts are appointments created in the selected range, not
   completed visits. Billing metrics use submitted, non-return invoices posted in that range.
-- Period-over-period changes for admissions, laboratory workload, and paid billing. Bed occupancy
-  is explicitly a live snapshot and is not date-filtered.
+- Period-over-period changes for admissions, laboratory workload, and paid billing compare the
+  selected date range with the immediately preceding range of the same length, regardless of which
+  preset is selected. Bed occupancy is explicitly a live snapshot and is not date-filtered.
 - A Patient Footfall line chart showing daily new registrations, with dates on the X-axis,
   numeric patient counts on the Y-axis, and point tooltips. It uses ApexCharts, loaded from a
   pinned jsDelivr asset when the chart is needed.
@@ -90,9 +91,24 @@ Quick Actions open forms to create an encounter, appointment, or patient, or ope
 The API is in `qdynamics_hms_dashboards.api.doctor_dashboard`. It enforces the `Doctor` role, scopes
 queries to the linked practitioner, and checks DocType read permission.
 
+### Laboratory Dashboard
+
+The native Desk Page is available at `/desk/laboratory-dashboard` to users with the `Laboratory`
+role only. The role assignment is defined in
+`qdynamics_hms_dashboards/page/laboratory_dashboard/laboratory_dashboard.json`.
+
+The dashboard includes date-filtered Lab Test and completed-report metrics, Draft tests requiring
+result follow-up with due/overdue priority, pending and partly collected samples, a Lab Test status
+breakdown, recent tests, and quick links to Lab Test and Sample Collection workflows. Pending-result
+and sample queues are live worklists; the date filter applies to range metrics and recent tests.
+
+The API is in `qdynamics_hms_dashboards.api.laboratory_dashboard`. It enforces the `Laboratory`
+role and checks DocType read permission before returning counts or records. Users also need read
+access to Lab Test and Sample Collection for those dashboard sections to display.
+
 ### Shared behavior and access
 
-- All four dashboards use the signed-in user's first name in the greeting and provide the native
+- All five dashboards use the signed-in user's first name in the greeting and provide the native
   Frappe Awesome Bar for global search.
 - Dashboard role assignments are part of the standard Page JSON files above. `bench migrate`
   synchronizes these definitions to the site, so make role-assignment changes in the JSON rather
@@ -112,12 +128,15 @@ Before installing this app on a site, make sure the following are in place:
 - The site has Role records named exactly `Admin`, `Doctor`, and `Frontdesk`. The standard Page JSON
   files reference these roles, and the Frontdesk permission patches require the `Frontdesk` role
   before they run. The Nursing role is created by the app's pre-model-sync patch.
+- The site has a Role record named exactly `Laboratory` for the Laboratory Dashboard.
 - Users need DocType permissions in addition to the dashboard role:
   - Admin needs read access to Patient, Patient Appointment, Inpatient Record, Lab Test,
     Healthcare Service Unit, and Sales Invoice.
   - Doctor needs read access to Healthcare Practitioner, Patient, Patient Appointment,
     Patient Encounter, and Lab Test. Grant create access to Patient, Patient Appointment, and
     Patient Encounter to enable the matching Quick Actions.
+  - Laboratory users need read access to Lab Test and Sample Collection; the dashboard hides
+    counts or worklists when the corresponding DocType read permission is unavailable.
   - Frontdesk patches grant read/create access to Patient, Patient Appointment, Lab Test, and
     Inpatient Record; they do not grant write or delete access. Frontdesk also needs read access
     to Patient Encounter and Sales Invoice, and create access to Sales Invoice to use Create Invoice.

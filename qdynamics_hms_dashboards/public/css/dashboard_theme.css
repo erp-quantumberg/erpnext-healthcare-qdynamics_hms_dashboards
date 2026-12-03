@@ -75,7 +75,8 @@ html[data-theme="dark"] .qdh-theme-icon-moon {
 html[data-theme="dark"] .hms-dashboard,
 html[data-theme="dark"] .hms-frontdesk,
 html[data-theme="dark"] .doctor-dashboard,
-html[data-theme="dark"] .nursing-dashboard {
+html[data-theme="dark"] .nursing-dashboard,
+html[data-theme="dark"] .laboratory-dashboard {
 	background: #0f0e14 !important;
 	color: #f8f6fc !important;
 }
@@ -91,7 +92,10 @@ html[data-theme="dark"] .doctor-card,
 html[data-theme="dark"] .doctor-kpi,
 html[data-theme="dark"] .ns-filter-card,
 html[data-theme="dark"] .ns-card,
-html[data-theme="dark"] .ns-kpi {
+html[data-theme="dark"] .ns-kpi,
+html[data-theme="dark"] .lab-filter-card,
+html[data-theme="dark"] .lab-card,
+html[data-theme="dark"] .lab-kpi {
 	background: #17151f !important;
 	border-color: #2d2938 !important;
 	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35) !important;
@@ -109,7 +113,10 @@ html[data-theme="dark"] .doctor-dashboard h2,
 html[data-theme="dark"] .doctor-dashboard strong,
 html[data-theme="dark"] .nursing-dashboard h1,
 html[data-theme="dark"] .nursing-dashboard h2,
-html[data-theme="dark"] .nursing-dashboard strong {
+html[data-theme="dark"] .nursing-dashboard strong,
+html[data-theme="dark"] .laboratory-dashboard h1,
+html[data-theme="dark"] .laboratory-dashboard h2,
+html[data-theme="dark"] .laboratory-dashboard strong {
 	color: #f8f6fc !important;
 }
 
@@ -151,14 +158,23 @@ html[data-theme="dark"] .ns-kpi-note,
 html[data-theme="dark"] .ns-section-heading span,
 html[data-theme="dark"] .ns-item-copy small,
 html[data-theme="dark"] .ns-message,
-html[data-theme="dark"] .ns-status-message {
+html[data-theme="dark"] .ns-status-message,
+html[data-theme="dark"] .lab-greeting p,
+html[data-theme="dark"] .lab-range,
+html[data-theme="dark"] .lab-filter-row label,
+html[data-theme="dark"] .lab-kpi-note,
+html[data-theme="dark"] .lab-section-heading span,
+html[data-theme="dark"] .lab-item-copy small,
+html[data-theme="dark"] .lab-message,
+html[data-theme="dark"] .lab-status-message {
 	color: #b9b3c5 !important;
 }
 
 html[data-theme="dark"] .hms-filter-row input,
 html[data-theme="dark"] .fd-filter-row input,
 html[data-theme="dark"] .doctor-filter-row input,
-html[data-theme="dark"] .ns-filter-row input {
+html[data-theme="dark"] .ns-filter-row input,
+html[data-theme="dark"] .lab-filter-row input {
 	background: #1c1a24 !important;
 	border-color: #2d2938 !important;
 	color: #f8f6fc !important;
@@ -168,7 +184,8 @@ html[data-theme="dark"] .ns-filter-row input {
 html[data-theme="dark"] .hms-reset,
 html[data-theme="dark"] .fd-filter-reset,
 html[data-theme="dark"] .doctor-filter-reset,
-html[data-theme="dark"] .ns-filter-reset {
+html[data-theme="dark"] .ns-filter-reset,
+html[data-theme="dark"] .lab-filter-reset {
 	background: #1c1a24 !important;
 	border-color: #2d2938 !important;
 	color: #f8f6fc !important;
@@ -177,7 +194,8 @@ html[data-theme="dark"] .ns-filter-reset {
 html[data-theme="dark"] .hms-preset,
 html[data-theme="dark"] .fd-preset,
 html[data-theme="dark"] .doctor-preset,
-html[data-theme="dark"] .ns-preset {
+html[data-theme="dark"] .ns-preset,
+html[data-theme="dark"] .lab-preset {
 	background: #1b1826 !important;
 	border-color: #2d2938 !important;
 	color: #c9c4d4 !important;
@@ -190,7 +208,9 @@ html[data-theme="dark"] .fd-preset.active,
 html[data-theme="dark"] .doctor-preset:hover,
 html[data-theme="dark"] .doctor-preset.active,
 html[data-theme="dark"] .ns-preset:hover,
-html[data-theme="dark"] .ns-preset.active {
+html[data-theme="dark"] .ns-preset.active,
+html[data-theme="dark"] .lab-preset:hover,
+html[data-theme="dark"] .lab-preset.active {
 	background: #262233 !important;
 	border-color: #6b5b95 !important;
 	color: #f8f6fc !important;
@@ -199,7 +219,8 @@ html[data-theme="dark"] .ns-preset.active {
 html[data-theme="dark"] .hms-alert,
 html[data-theme="dark"] .fd-operation,
 html[data-theme="dark"] .doctor-item,
-html[data-theme="dark"] .ns-item {
+html[data-theme="dark"] .ns-item,
+html[data-theme="dark"] .lab-item {
 	background: #1b1826 !important;
 	border-color: #2d2938 !important;
 	color: #f8f6fc !important;
@@ -208,7 +229,8 @@ html[data-theme="dark"] .ns-item {
 html[data-theme="dark"] .hms-action,
 html[data-theme="dark"] .fd-action,
 html[data-theme="dark"] .doctor-action,
-html[data-theme="dark"] .ns-quick-link {
+html[data-theme="dark"] .ns-quick-link,
+html[data-theme="dark"] .lab-action {
 	background: linear-gradient(105deg, rgba(69, 61, 137, 0.22), rgba(200, 73, 154, 0.18)) !important;
 	border-color: #3a3150 !important;
 	box-shadow: 0 5px 16px rgba(0, 0, 0, 0.25) !important;
@@ -219,7 +241,8 @@ html[data-theme="dark"] .hms-action-mark,
 html[data-theme="dark"] .fd-kpi-icon,
 html[data-theme="dark"] .doctor-action-mark,
 html[data-theme="dark"] .doctor-kpi-icon,
-html[data-theme="dark"] .ns-kpi-icon {
+html[data-theme="dark"] .ns-kpi-icon,
+html[data-theme="dark"] .lab-kpi-icon {
 	background: #2a2440 !important;
 	color: #d8c8ff !important;
 }
@@ -231,7 +254,8 @@ html[data-theme="dark"] .hms-meter {
 html[data-theme="dark"] .hms-status,
 html[data-theme="dark"] .fd-status,
 html[data-theme="dark"] .doctor-status,
-html[data-theme="dark"] .ns-status {
+html[data-theme="dark"] .ns-status,
+html[data-theme="dark"] .lab-status {
 	background: #2a2440 !important;
 	color: #e9d5ff !important;
 }

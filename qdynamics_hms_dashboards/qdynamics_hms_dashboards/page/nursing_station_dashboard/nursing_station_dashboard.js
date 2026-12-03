@@ -149,7 +149,7 @@ class NursingStationDashboard {
 						<button type="button" class="ns-filter-button ns-filter-apply">${__("Apply Filter")}</button>
 						<button type="button" class="ns-filter-button ns-filter-reset">${__("Reset")}</button>
 						<div class="ns-presets">
-							${["Today", "Yesterday", "This Week", "This Month", "This Year"].map((preset) => `<button type="button" class="ns-preset" data-preset="${preset}">${__(preset)}</button>`).join("")}
+							${["Today", "Yesterday", "This Week", "This Month"].map((preset) => `<button type="button" class="ns-preset" data-preset="${preset}">${__(preset)}</button>`).join("")}
 						</div>
 					</div>
 				</section>
@@ -340,8 +340,6 @@ class NursingStationDashboard {
 			start = this.toIsoDate(today);
 		} else if (preset === "This Month") {
 			start = `${start.slice(0, 7)}-01`;
-		} else if (preset === "This Year") {
-			start = `${today.getFullYear()}-01-01`;
 		}
 		this.setDates(start, end);
 		this.page.main.find(`[data-preset="${preset}"]`).addClass("active");

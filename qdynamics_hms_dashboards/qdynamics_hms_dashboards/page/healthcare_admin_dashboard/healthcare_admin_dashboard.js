@@ -216,7 +216,7 @@ class HealthcareAdminDashboard {
 						<button class="hms-button hms-button-primary hms-apply">${__("Apply Filter")}</button>
 						<button class="hms-button hms-reset">${__("Reset")}</button>
 						<div class="hms-presets">
-							${["Today", "Yesterday", "This Week", "This Month", "This Year"].map((preset) => `<button class="hms-preset" data-preset="${preset}">${__(preset)}</button>`).join("")}
+							${["Today", "Yesterday", "This Week", "This Month"].map((preset) => `<button class="hms-preset" data-preset="${preset}">${__(preset)}</button>`).join("")}
 						</div>
 					</div>
 				</section>
@@ -502,8 +502,6 @@ class HealthcareAdminDashboard {
 			start = this.toIsoDate(monday);
 		} else if (preset === "This Month") {
 			start = `${todayString.slice(0, 7)}-01`;
-		} else if (preset === "This Year") {
-			start = `${today.getFullYear()}-01-01`;
 		}
 		this.setDates(start, end);
 		this.page.main.find(`[data-preset="${preset}"]`).addClass("active");

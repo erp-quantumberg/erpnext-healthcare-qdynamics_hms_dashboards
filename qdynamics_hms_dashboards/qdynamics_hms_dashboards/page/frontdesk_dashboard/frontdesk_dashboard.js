@@ -150,7 +150,7 @@ class FrontdeskDashboard {
 						<button type="button" class="fd-filter-button fd-filter-apply">${__("Apply Filter")}</button>
 						<button type="button" class="fd-filter-button fd-filter-reset">${__("Reset")}</button>
 						<div class="fd-presets">
-							${["Today", "Yesterday", "This Week", "This Month", "This Year"].map((preset) => `<button type="button" class="fd-preset" data-preset="${preset}">${__(preset)}</button>`).join("")}
+							${["Today", "Yesterday", "This Week", "This Month"].map((preset) => `<button type="button" class="fd-preset" data-preset="${preset}">${__(preset)}</button>`).join("")}
 						</div>
 					</div>
 				</section>
@@ -382,8 +382,6 @@ class FrontdeskDashboard {
 			start = this.toIsoDate(today);
 		} else if (preset === "This Month") {
 			start = `${start.slice(0, 7)}-01`;
-		} else if (preset === "This Year") {
-			start = `${today.getFullYear()}-01-01`;
 		}
 		this.setDates(start, end);
 		this.page.main.find(`[data-preset="${preset}"]`).addClass("active");
