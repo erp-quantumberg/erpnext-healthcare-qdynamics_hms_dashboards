@@ -97,24 +97,69 @@
 })();
 
 (() => {
-	const setTranslatorAvailability = (enabled) => {
+	const LANGUAGE_LABELS = {
+		en: __("English"),
+		kn: __("Kannada"),
+		hi: __("Hindi"),
+		ta: __("Tamil"),
+		te: __("Telugu"),
+	};
+	let translatorSettings = null;
+
+	const syncTranslatorLanguage = () => {
+		if (!translatorSettings) return;
+
+		let language = translatorSettings.default_language;
+		try {
+			const storedLanguage = window.localStorage.getItem("desk_auto_translate_language");
+			if (storedLanguage && translatorSettings.languages.includes(storedLanguage)) {
+				language = storedLanguage;
+			}
+		} catch (error) {
+			console.error("Could not read the selected translator language.", error);
+		}
+
+		const label = LANGUAGE_LABELS[language] || language;
+		document.querySelectorAll(".qdh-translator-label").forEach((element) => {
+			element.textContent = label;
+		});
+		document.querySelectorAll(".qdh-translator-button").forEach((button) => {
+			const accessibleLabel = `${__("Language")}: ${label}`;
+			button.setAttribute("aria-label", accessibleLabel);
+			button.setAttribute("title", accessibleLabel);
+		});
+	};
+
+	const setTranslatorAvailability = (settings) => {
+		translatorSettings = settings;
+		const enabled = !!settings?.enabled;
 		window.__QDH_TRANSLATOR_ENABLED__ = enabled;
 		document.querySelectorAll(".qdh-translator-control").forEach((control) => {
 			control.hidden = !enabled;
 		});
+		syncTranslatorLanguage();
 	};
+
+	if (window.jQuery) {
+		window.jQuery(document).on("hidden.bs.modal", ".modal", (event) => {
+			if (event.target instanceof Element && event.target.querySelector(".dat-translator-dialog")) {
+				syncTranslatorLanguage();
+			}
+		});
+	}
 
 	if (typeof window.frappe?.call === "function") {
 		window.frappe.call({
 			method: "custom_login.api.translator.get_settings",
-			callback: (response) => setTranslatorAvailability(!!response.message?.enabled),
+			callback: (response) => setTranslatorAvailability(response.message),
 			error: (error) => {
 				console.error("Could not load dashboard translator settings.", error);
-				setTranslatorAvailability(false);
+				setTranslatorAvailability(null);
 			},
 		});
 	} else {
 		console.error("Could not load dashboard translator settings: Frappe call is unavailable.");
+		setTranslatorAvailability(null);
 	}
 
 	document.addEventListener("click", (event) => {

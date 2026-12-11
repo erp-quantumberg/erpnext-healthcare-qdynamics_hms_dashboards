@@ -94,22 +94,27 @@ html[data-theme="dark"] .qdh-theme-icon-moon {
 .qdh-translator-button {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	height: 34px;
-	margin-left: 8px;
-	padding: 0 10px;
+	justify-content: space-between;
+	box-sizing: border-box;
+	width: 144px;
+	height: 32px;
+	margin-left: 12px;
+	padding: 0 12px;
 	border: 1px solid var(--border-color);
 	border-radius: 8px;
 	background: var(--control-bg);
 	color: var(--text-color);
 	cursor: pointer;
 	font: inherit;
+	font-size: 12px;
 	white-space: nowrap;
 }
 
 .qdh-translator-button svg {
 	width: 16px;
 	height: 16px;
+	margin-left: auto !important;
+	flex: 0 0 16px;
 }
 
 .qdh-dashboard-header .standard-items-section .qdh-translator-button[hidden],

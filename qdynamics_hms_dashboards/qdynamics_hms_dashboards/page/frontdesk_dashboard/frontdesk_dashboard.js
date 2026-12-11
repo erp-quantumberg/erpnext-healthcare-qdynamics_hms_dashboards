@@ -257,15 +257,15 @@ class FrontdeskDashboard {
 				<div class="dropdown-menu dropdown-menu-right">
 					<button type="button" class="dropdown-item fd-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
 					<button type="button" class="dropdown-item fd-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
-					<button type="button" class="dropdown-item fd-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__QDH_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span></button>
+					<button type="button" class="dropdown-item fd-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__QDH_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span class="qdh-translator-label">${__("Language")}</span></button>
 					<div class="dropdown-divider"></div>
 					<button type="button" class="dropdown-item fd-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
 			</div>
 		`);
 		const $translatorButton = $(`
-			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Translator")}" title="${__("Translator")}" ${window.__QDH_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
-				${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span>
+			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Language")}" title="${__("Language")}" aria-haspopup="dialog" ${window.__QDH_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
+				<span class="qdh-translator-label">${__("Language")}</span>${frappe.utils.icon("chevron-down", "sm")}
 			</button>
 		`);
 		const $themeToggle = $(`
