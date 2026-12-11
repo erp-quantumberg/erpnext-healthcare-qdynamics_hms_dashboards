@@ -54,13 +54,6 @@
 		});
 	});
 
-	document.addEventListener("click", (event) => {
-		if (!(event.target instanceof Element)) return;
-		if (!event.target.closest(".qdh-translator-control")) return;
-
-		event.preventDefault();
-		document.dispatchEvent(new Event("desk-auto-translate:open"));
-	});
 })();
 
 (() => {
@@ -101,4 +94,57 @@
 		subtree: true,
 	});
 	configureSidebarHeader();
+})();
+
+(() => {
+	const setTranslatorAvailability = (enabled) => {
+		window.__QDH_TRANSLATOR_ENABLED__ = enabled;
+		document.querySelectorAll(".qdh-translator-control").forEach((control) => {
+			control.hidden = !enabled;
+		});
+	};
+
+	if (typeof window.frappe?.call === "function") {
+		window.frappe.call({
+			method: "custom_login.api.translator.get_settings",
+			callback: (response) => setTranslatorAvailability(!!response.message?.enabled),
+			error: (error) => {
+				console.error("Could not load dashboard translator settings.", error);
+				setTranslatorAvailability(false);
+			},
+		});
+	} else {
+		console.error("Could not load dashboard translator settings: Frappe call is unavailable.");
+	}
+
+	document.addEventListener("click", (event) => {
+		if (!(event.target instanceof Element)) return;
+		if (!event.target.closest(".qdh-translator-control")) return;
+
+		event.preventDefault();
+		const menuItems = window.frappe?.pages?.desktop?.desktop_page?.desktop_menu_items;
+		let translator = menuItems?.find((item) => item.label === __("Translator"));
+		if (!translator && window.jQuery) {
+			// Reuse custom_login's existing hook to retrieve its private Translator action.
+			const receiver = {
+				add_menu_item: (item) => {
+					if (item.label === __("Translator")) translator = item;
+				},
+			};
+			window.jQuery(document).trigger("desktop_screen.dat-auto-translate", {
+				desktop: receiver,
+			});
+		}
+		const openTranslator = translator?.onClick || translator?.onclick;
+		if (typeof openTranslator !== "function") {
+			console.error("Could not open translator: the existing Translator menu action is unavailable.");
+			window.frappe?.show_alert?.({
+				message: __("Translator is unavailable. Please reload the desk and try again."),
+				indicator: "orange",
+			});
+			return;
+		}
+
+		openTranslator();
+	});
 })();

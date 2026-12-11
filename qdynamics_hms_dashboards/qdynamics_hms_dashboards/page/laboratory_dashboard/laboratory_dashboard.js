@@ -245,7 +245,7 @@ class LaboratoryDashboard {
 		const isDark = document.documentElement.getAttribute("data-theme") === "dark"
 			|| document.documentElement.getAttribute("data-theme-mode") === "dark";
 		const $headerItems = $(`
-			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Translator")}" title="${__("Translator")}" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
+			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Translator")}" title="${__("Translator")}" ${window.__QDH_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
 				${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span>
 			</button>
 			<button type="button" class="qdh-theme-toggle" aria-pressed="${isDark}" aria-label="${isDark ? __("Switch to light mode") : __("Switch to dark mode")}">
@@ -259,7 +259,7 @@ class LaboratoryDashboard {
 				<div class="dropdown-menu dropdown-menu-right">
 					<button type="button" class="dropdown-item lab-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
 					<button type="button" class="dropdown-item lab-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
-					<button type="button" class="dropdown-item lab-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span></button>
+					<button type="button" class="dropdown-item lab-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__QDH_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span></button>
 					<div class="dropdown-divider"></div>
 					<button type="button" class="dropdown-item lab-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
