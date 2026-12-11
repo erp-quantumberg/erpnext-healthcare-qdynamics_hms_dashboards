@@ -40,7 +40,7 @@ class DoctorDashboard {
 			.doctor-dashboard { --doctor-ink:#26243a; --doctor-muted:#77758a; --doctor-line:#ecebf2; color:var(--doctor-ink); padding:22px 26px 36px; background:#f7f7fb; min-height:calc(100vh - 120px); }
 			.doctor-dashboard * { box-sizing:border-box; }
 			.page-head .doctor-page-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:0!important; align-items:center; }
-			.doctor-page-header .page-title { display:none; }
+			.doctor-page-header .page-title .title-area { display:none; }
 			.doctor-global-search { display:flex; align-items:center; grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; gap:9px; padding:0 13px; border:1px solid #ecebf2; border-radius:12px; background:#fff; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.doctor-page-header .standard-items-section { grid-column:3; justify-self:end; }
 			.doctor-user-trigger { display:grid; place-items:center; width:40px; height:40px; margin-left:8px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
@@ -206,11 +206,12 @@ class DoctorDashboard {
 	}
 
 	mountGlobalSearch() {
-		this.page.page_head.find(".page-head-content").addClass("doctor-page-header");
+		this.page.page_head.find(".page-head-content").addClass("doctor-page-header qdh-dashboard-header");
 		this.page.page_head.find(".page-title").after(`
-			<button type="button" class="doctor-global-search" aria-label="${__("Open global search")}">
+			<button type="button" class="doctor-global-search qdh-global-search" aria-label="${__("Open global search")}">
 				${this.icon("search")}
 				<span class="doctor-search-placeholder">${__("Search or type a command")}</span>
+				<kbd class="qdh-search-shortcut">Ctrl+K</kbd>
 			</button>
 		`);
 		const user = frappe.boot?.user || {};
@@ -222,10 +223,16 @@ class DoctorDashboard {
 				<div class="dropdown-menu dropdown-menu-right">
 					<button type="button" class="dropdown-item doctor-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
 					<button type="button" class="dropdown-item doctor-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
+					<button type="button" class="dropdown-item doctor-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span></button>
 					<div class="dropdown-divider"></div>
 					<button type="button" class="dropdown-item doctor-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
 			</div>
+		`);
+		const $translatorButton = $(`
+			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Translator")}" title="${__("Translator")}" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
+				${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span>
+			</button>
 		`);
 		const $themeToggle = $(`
 			<button type="button" class="qdh-theme-toggle" aria-pressed="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark"}" aria-label="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark" ? __("Switch to light mode") : __("Switch to dark mode")}">
@@ -235,7 +242,7 @@ class DoctorDashboard {
 				</span>
 			</button>
 		`);
-		this.page.page_head.find(".standard-items-section").append($themeToggle, $userMenu);
+		this.page.page_head.find(".standard-items-section").append($translatorButton, $themeToggle, $userMenu);
 		$userMenu.find(".dropdown-toggle").dropdown();
 		$userMenu.on("click", "[data-user-menu-action]", (event) => {
 			const action = event.currentTarget.dataset.userMenuAction;

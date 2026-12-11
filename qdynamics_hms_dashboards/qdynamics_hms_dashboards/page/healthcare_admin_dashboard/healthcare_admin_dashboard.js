@@ -79,7 +79,7 @@ class HealthcareAdminDashboard {
 			.hms-search-wrap { display:flex; align-items:center; flex:1; max-width:490px; gap:9px; padding:0 13px; height:30px; border:1px solid var(--hms-line); border-radius:12px; background:white; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.hms-search-wrap { --hms-line:#ecebf2; --hms-ink:#26243a; }
 			.page-head .hms-dashboard-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:0!important; align-items:center; }
-			.hms-dashboard-header .page-title { display:none; }
+			.hms-dashboard-header .page-title .title-area { display:none; }
 			.hms-header-search { grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; margin:0; }
 			.hms-dashboard-header .standard-items-section { grid-column:3; justify-self:end; }
 			.hms-user-trigger { display:grid; place-items:center; width:40px; height:40px; margin-left:8px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
@@ -267,12 +267,13 @@ class HealthcareAdminDashboard {
 
 	mountGlobalSearch() {
 		const $search = $(`
-			<button type="button" class="hms-search-wrap hms-header-search" aria-label="${__("Open global search")}">
+			<button type="button" class="hms-search-wrap hms-header-search qdh-global-search" aria-label="${__("Open global search")}">
 				${this.icon("search")}
 				<span class="hms-search-placeholder">${__("Search or type a command")}</span>
+				<kbd class="qdh-search-shortcut">Ctrl+K</kbd>
 			</button>
 		`);
-		this.page.page_head.find(".page-head-content").addClass("hms-dashboard-header");
+		this.page.page_head.find(".page-head-content").addClass("hms-dashboard-header qdh-dashboard-header");
 		this.page.page_head.find(".page-title").after($search);
 		const fullName = this.fullName();
 		const avatar = frappe.avatar(frappe.session?.user, "avatar-medium", fullName);
@@ -282,10 +283,16 @@ class HealthcareAdminDashboard {
 				<div class="dropdown-menu dropdown-menu-right">
 					<button type="button" class="dropdown-item hms-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
 					<button type="button" class="dropdown-item hms-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
+					<button type="button" class="dropdown-item hms-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span></button>
 					<div class="dropdown-divider"></div>
 					<button type="button" class="dropdown-item hms-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
 			</div>
+		`);
+		const $translatorButton = $(`
+			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Translator")}" title="${__("Translator")}" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
+				${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span>
+			</button>
 		`);
 		const $themeToggle = $(`
 			<button type="button" class="qdh-theme-toggle" aria-pressed="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark"}" aria-label="${document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme-mode") === "dark" ? __("Switch to light mode") : __("Switch to dark mode")}">
@@ -295,7 +302,7 @@ class HealthcareAdminDashboard {
 				</span>
 			</button>
 		`);
-		this.page.page_head.find(".standard-items-section").append($themeToggle, $userMenu);
+		this.page.page_head.find(".standard-items-section").append($translatorButton, $themeToggle, $userMenu);
 		$userMenu.find(".dropdown-toggle").dropdown();
 		$userMenu.on("click", "[data-user-menu-action]", (event) => {
 			const action = event.currentTarget.dataset.userMenuAction;

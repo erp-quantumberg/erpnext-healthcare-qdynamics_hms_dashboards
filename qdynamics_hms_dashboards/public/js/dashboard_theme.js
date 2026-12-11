@@ -53,6 +53,14 @@
 			});
 		});
 	});
+
+	document.addEventListener("click", (event) => {
+		if (!(event.target instanceof Element)) return;
+		if (!event.target.closest(".qdh-translator-control")) return;
+
+		event.preventDefault();
+		document.dispatchEvent(new Event("desk-auto-translate:open"));
+	});
 })();
 
 (() => {

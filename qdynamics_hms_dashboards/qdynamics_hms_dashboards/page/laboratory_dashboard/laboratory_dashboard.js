@@ -28,7 +28,7 @@ class LaboratoryDashboard {
 			.laboratory-dashboard { --lab-ink:#26243a; --lab-muted:#77758a; --lab-line:#ecebf2; --lab-chart-completed:#453d89; --lab-chart-pending:#c8499a; --lab-chart-other:#b9b3c5; color:var(--lab-ink); padding:22px 26px 36px; background:#f7f7fb; min-height:calc(100vh - 120px); }
 			.laboratory-dashboard * { box-sizing:border-box; }
 			.page-head .lab-page-header { display:grid; grid-template-columns:minmax(15px,1fr) minmax(0,min(460px,calc(100% - 30px))) minmax(15px,1fr); gap:14px; padding-block:0!important; align-items:center; }
-			.lab-page-header .page-title { display:none; }
+			.lab-page-header .page-title .title-area { display:none; }
 			.lab-global-search { display:flex; align-items:center; grid-column:2; justify-self:center; width:100%; min-width:0; max-width:460px; height:38px; gap:9px; padding:0 13px; border:1px solid #ecebf2; border-radius:12px; background:#fff; color:#8d8a9c; cursor:pointer; font:inherit; text-align:left; }
 			.lab-global-search svg { flex:none; }
 			.lab-search-placeholder { flex:1; font-size:13px; }
@@ -232,10 +232,11 @@ class LaboratoryDashboard {
 	}
 
 	mountHeader() {
-		this.page.page_head.find(".page-head-content").addClass("lab-page-header");
+		this.page.page_head.find(".page-head-content").addClass("lab-page-header qdh-dashboard-header");
 		this.page.page_head.find(".page-title").after(`
-			<button type="button" class="lab-global-search" aria-label="${__("Open global search")}">
+			<button type="button" class="lab-global-search qdh-global-search" aria-label="${__("Open global search")}">
 				${this.icon("search")}<span class="lab-search-placeholder">${__("Search or type a command")}</span>
+				<kbd class="qdh-search-shortcut">Ctrl+K</kbd>
 			</button>
 		`);
 		const user = frappe.boot?.user || {};
@@ -244,6 +245,9 @@ class LaboratoryDashboard {
 		const isDark = document.documentElement.getAttribute("data-theme") === "dark"
 			|| document.documentElement.getAttribute("data-theme-mode") === "dark";
 		const $headerItems = $(`
+			<button type="button" class="qdh-translator-control qdh-translator-button" aria-label="${__("Translator")}" title="${__("Translator")}" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>
+				${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span>
+			</button>
 			<button type="button" class="qdh-theme-toggle" aria-pressed="${isDark}" aria-label="${isDark ? __("Switch to light mode") : __("Switch to dark mode")}">
 				<span class="qdh-theme-thumb" aria-hidden="true">
 					<svg class="qdh-theme-icon qdh-theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
@@ -255,6 +259,7 @@ class LaboratoryDashboard {
 				<div class="dropdown-menu dropdown-menu-right">
 					<button type="button" class="dropdown-item lab-user-menu-item" data-user-menu-action="settings">${frappe.utils.icon("settings", "sm")}<span>${__("Settings")}</span></button>
 					<button type="button" class="dropdown-item lab-user-menu-item" data-user-menu-action="reload">${frappe.utils.icon("rotate-ccw", "sm")}<span>${__("Reload")}</span></button>
+					<button type="button" class="dropdown-item lab-user-menu-item qdh-translator-control qdh-translator-mobile-item" data-user-menu-action="translator" ${window.__CUSTOM_LOGIN_TRANSLATOR_ENABLED__ === true ? "" : "hidden"}>${frappe.utils.icon("globe", "sm")}<span>${__("Translator")}</span></button>
 					<div class="dropdown-divider"></div>
 					<button type="button" class="dropdown-item lab-user-menu-item" data-user-menu-action="logout">${frappe.utils.icon("log-out", "sm")}<span>${__("Logout")}</span></button>
 				</div>
