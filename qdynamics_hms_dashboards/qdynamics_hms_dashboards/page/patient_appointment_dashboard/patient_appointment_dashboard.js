@@ -202,14 +202,10 @@ class PatientAppointmentDashboard {
 		this.startDate = start;
 		this.endDate = end;
 		this.selectedDoctor = null;
-		this.filterRecords();
-		if (this.demo) return;
-		try {
-			const count = await frappe.db.count("Patient Appointment", { filters: { appointment_date: ["between", [start, end]] } });
-			this.updateTotals(count);
-		} catch (error) {
-			console.error("Could not count appointments for the selected date range.", error);
-		}
+		this.page.main.find('[data-action="apply-dates"]').prop("disabled", true);
+		this.page.main.find("[data-rows]").html(`<tr><td class="pad-empty" colspan="5">${__("Loading appointments...")}</td></tr>`);
+		await this.load();
+		this.page.main.find('[data-action="apply-dates"]').prop("disabled", false);
 	}
 
 	filterRecords() {
@@ -242,7 +238,7 @@ class PatientAppointmentDashboard {
 
 	async load() {
 		try {
-		this.allRecords = await this.loadAllAppointments();
+		this.allRecords = await this.loadAllAppointments(this.startDate, this.endDate);
 			const patientIds = [...new Set(this.allRecords.map((record) => record.patient).filter(Boolean))];
 			let mobileField = "mobile";
 			try {
@@ -254,16 +250,17 @@ class PatientAppointmentDashboard {
 			if (patientIds.length && mobileField) {
 				try {
 					const mobiles = {};
-					for (let offset = 0; offset < patientIds.length; offset += 250) {
-						const batch = patientIds.slice(offset, offset + 250);
-						const patients = await frappe.xcall("frappe.client.get_list", {
-							doctype: "Patient",
-							fields: ["name", mobileField],
-							filters: { name: ["in", batch] },
-							limit_page_length: batch.length,
-						});
-						patients.forEach((patient) => { mobiles[patient.name] = patient[mobileField]; });
-					}
+				const batches = [];
+				for (let offset = 0; offset < patientIds.length; offset += 500) batches.push(patientIds.slice(offset, offset + 500));
+				for (let offset = 0; offset < batches.length; offset += 5) {
+					const patientResults = await Promise.all(batches.slice(offset, offset + 5).map((batch) => frappe.xcall("frappe.client.get_list", {
+						doctype: "Patient",
+						fields: ["name", mobileField],
+						filters: { name: ["in", batch] },
+						limit_page_length: batch.length,
+					})));
+					patientResults.flat().forEach((patient) => { mobiles[patient.name] = patient[mobileField]; });
+				}
 					this.allRecords.forEach((record) => { record.mobile = record.mobile || mobiles[record.patient] || ""; });
 				} catch (error) {
 					console.warn("Could not load patient mobile numbers.", error);
@@ -272,20 +269,14 @@ class PatientAppointmentDashboard {
 			this.demo = false;
 			this.page.main.find("[data-notice]").prop("hidden", true);
 			this.filterRecords();
-			try {
-				const total = await frappe.db.count("Patient Appointment", { filters: { appointment_date: ["between", [this.startDate, this.endDate]] } });
-				this.updateTotals(total);
-			} catch (error) {
-				console.warn("Could not count appointments for the selected date range.", error);
-			}
 		} catch (error) {
 			console.error("Could not load patient appointments.", error);
 			this.showPreview(error);
 		}
 	}
 
-	async loadAllAppointments() {
-		const pageSize = 500;
+	async loadAllAppointments(startDate, endDate) {
+		const pageSize = 2000;
 		const records = [];
 		let start = 0;
 		while (true) {
@@ -293,6 +284,7 @@ class PatientAppointmentDashboard {
 				doctype: "Patient Appointment",
 				fields: ["name", "patient_name", "patient", "practitioner_name", "practitioner", "appointment_date"],
 				order_by: "appointment_date desc",
+				filters: [["Patient Appointment", "appointment_date", "between", [startDate, endDate]]],
 				start,
 				limit: pageSize,
 			});
