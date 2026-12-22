@@ -1,0 +1,10 @@
+{
+ "doctype": "Page",
+ "name": "patient-appointment-dashboard",
+ "page_name": "patient-appointment-dashboard",
+ "title": "Patient Appointment Dashboard",
+ "module": "Qdynamics Hms Dashboards",
+ "standard": "Yes",
+ "system_page": 0,
+ "icon": "calendar"
+}
