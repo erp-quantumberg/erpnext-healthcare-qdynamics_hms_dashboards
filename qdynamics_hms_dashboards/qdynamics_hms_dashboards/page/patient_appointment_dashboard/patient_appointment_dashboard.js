@@ -25,7 +25,7 @@ class PatientAppointmentDashboard {
 		const style = document.createElement("style");
 		style.id = "patient-appointment-dashboard-styles";
 		style.textContent = `
-			.pad { --pad-ink:#201465; --pad-muted:#777293; --pad-line:#e6e0fb; --pad-card:#fff; color:var(--pad-ink); min-height:100vh; padding:12px 16px 22px; background:linear-gradient(135deg,#faf9ff,#f2efff); }
+			.pad { --pad-ink:#201465; --pad-muted:#777293; --pad-line:#e6e0fb; --pad-card:#fff; color:var(--pad-ink); min-height:100vh; padding:12px 16px 22px; background:#f5f5f9; }
 			.pad-page-header { display:none!important; }
 			.pad * { box-sizing:border-box; }
 			.pad-top { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:44px; margin:0 4px 12px; }
