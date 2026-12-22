@@ -190,7 +190,7 @@ class PatientAppointmentDashboard {
 		this.page.main.find("[data-range-label]").text(this.startDate === this.endDate
 			? frappe.datetime.str_to_user(this.startDate)
 			: `${frappe.datetime.str_to_user(this.startDate)} – ${frappe.datetime.str_to_user(this.endDate)}`);
-		this.updateTotals(this.demo ? (this.records.length ? 1248 : 0) : this.records.length);
+		this.updateTotals(this.records.length);
 		this.renderTrend();
 		this.renderDoctors();
 		this.renderRows();
@@ -203,14 +203,8 @@ class PatientAppointmentDashboard {
 
 	showPreview() {
 		this.demo = true;
-		this.allRecords = [
-			{ name:"DEMO-001", patient_name:"Aarav Sharma", practitioner_name:"Dr. Rakesh H Jayaprakash", appointment_date:this.startDate, mobile:"8660462266" },
-			{ name:"DEMO-002", patient_name:"Maya Nair", practitioner_name:"Dr. Rakesh H Jayaprakash", appointment_date:this.startDate, mobile:"9880360870" },
-			{ name:"DEMO-003", patient_name:"Manoj Kumar", practitioner_name:"Dr. Team Doctors", appointment_date:this.startDate, mobile:"8884002109" },
-			{ name:"DEMO-004", patient_name:"Test Patient", practitioner_name:"Dr. Team Doctors", appointment_date:this.startDate, mobile:"8884597697" },
-			{ name:"DEMO-005", patient_name:"Dinesh Kumar", practitioner_name:"Dr. General Medicine", appointment_date:this.startDate, mobile:"9448123456" },
-		];
-		this.page.main.find("[data-notice]").text(__("Sample preview · install the Healthcare app to load live appointments.")).prop("hidden", false);
+		this.allRecords = [];
+		this.page.main.find("[data-notice]").text(__("Appointment data is unavailable. Install the Healthcare app to load live appointments.")).prop("hidden", false);
 		this.filterRecords();
 	}
 
@@ -239,19 +233,14 @@ class PatientAppointmentDashboard {
 	}
 
 	renderTrend() {
-		const sample = [510, 610, 540, 560, 620, 690, 610];
-		const days = Array.from({ length: 7 }, (_, i) => { const d = frappe.datetime.add_days(frappe.datetime.get_today(), i - 6); return { date: d, count: this.demo ? sample[i] : this.records.filter((r) => r.appointment_date === d).length }; });
-		const max = this.demo ? 800 : Math.max(1, ...days.map((d) => d.count));
+		const days = Array.from({ length: 7 }, (_, i) => { const d = frappe.datetime.add_days(frappe.datetime.get_today(), i - 6); return { date: d, count: this.allRecords.filter((r) => r.appointment_date === d).length }; });
+		const max = Math.max(1, ...days.map((d) => d.count));
 		const y = (value) => 105 - value / max * 78;
 		const points = days.map((d, i) => `${50 + i * 72},${y(d.count)}`).join(" ");
 		this.page.main.find("[data-trend]").html(`<svg viewBox="0 0 540 130" preserveAspectRatio="none" width="100%" height="130" role="img" aria-label="${__("Appointment counts over the last seven days")}"><g stroke="#e5def8" stroke-width="1">${[0,200,400,600,800].map((n)=>`<path d="M42 ${y(n)}H530"/><text x="34" y="${y(n)+3}" text-anchor="end" fill="currentColor" font-size="9">${n}</text>`).join("")}${days.map((_,i)=>`<path d="M${50+i*72} 12V108"/>`).join("")}</g><polygon fill="#7839ed" fill-opacity=".10" points="${points} 482,105 50,105"/><polyline fill="none" stroke="#7839ed" stroke-width="3" points="${points}"/>${days.map((d,i)=>`<circle cx="${50+i*72}" cy="${y(d.count)}" r="4" fill="#7839ed"/><text x="${50+i*72}" y="124" text-anchor="middle" fill="currentColor" font-size="9">${frappe.datetime.str_to_user(d.date).replace(/\s+\d{4}$/," ").trim()}</text>`).join("")}</svg>`);
 	}
 
 	renderDoctors() {
-		if (this.demo) {
-			this.page.main.find("[data-legend]").html(`<div><span class="pad-dot"></span><span>Dr. Rakesh H Jayaprakash (36%)</span></div><div><span class="pad-dot teal"></span><span>Dr. Dinesh Kumar (32%)</span></div><div><span class="pad-dot orange"></span><span>Dr. Team Doctors (32%)</span></div>`);
-			return;
-		}
 		const groups = {};
 		this.records.forEach((r) => { const name = r.practitioner_name || r.practitioner || __("Unassigned"); groups[name] = (groups[name] || 0) + 1; });
 		const top = Object.entries(groups).sort((a,b)=>b[1]-a[1]).slice(0,3);
