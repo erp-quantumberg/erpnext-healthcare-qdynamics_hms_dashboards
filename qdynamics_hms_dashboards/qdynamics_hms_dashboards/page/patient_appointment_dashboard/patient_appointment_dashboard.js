@@ -35,7 +35,8 @@ class PatientAppointmentDashboard {
 			.pad-subtitle { margin:3px 0 0; color:var(--pad-muted); font-size:12px; }
 			.pad-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; height:44px; }
 			.pad-button { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:7px; height:40px; min-height:40px; padding:0 12px; border:1px solid var(--pad-line); border-radius:10px; color:var(--pad-ink); background:var(--pad-card); font:inherit; font-size:12px; line-height:1; white-space:nowrap; cursor:pointer; }
-			.pad-button.primary { color:#fff; border-color:#5222c9; background:#5222c9; }
+			.pad-button.primary { color:#fff; border-color:transparent; background:linear-gradient(105deg,#453D89,#C8499A); }
+			.pad-button.primary:hover { background:linear-gradient(105deg,#3b3477,#b73f8a); }
 			.pad-button.avatar { width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; color:#fff; background:#351b8f; font-size:14px; font-weight:700; }
 			.pad-translator { display:inline-flex; }
 			.pad-search .pad-button { flex:none; height:30px; min-height:30px; border-radius:8px; }
