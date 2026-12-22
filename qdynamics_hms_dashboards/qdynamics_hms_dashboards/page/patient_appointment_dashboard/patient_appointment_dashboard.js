@@ -241,13 +241,23 @@ class PatientAppointmentDashboard {
 
 	async load() {
 		try {
-			this.allRecords = await frappe.db.get_list("Patient Appointment", { fields: ["name", "patient_name", "patient", "practitioner_name", "practitioner", "appointment_date"], order_by: "appointment_date desc", limit: 500 });
+		this.allRecords = await this.loadAllAppointments();
 			const patientIds = [...new Set(this.allRecords.map((record) => record.patient).filter(Boolean))];
-			if (patientIds.length) {
+			const patientFields = frappe.get_meta("Patient")?.fields?.map((field) => field.fieldname) || [];
+			const mobileField = ["mobile", "mobile_no", "phone"].find((field) => patientFields.includes(field));
+			if (patientIds.length && mobileField) {
 				try {
-					const patients = await frappe.db.get_list("Patient", { fields: ["name", "mobile"], filters: [["name", "in", patientIds]], limit: patientIds.length });
-					const mobiles = Object.fromEntries(patients.map((patient) => [patient.name, patient.mobile]));
-					this.allRecords.forEach((record) => { record.mobile = mobiles[record.patient] || ""; });
+					const mobiles = {};
+					for (let offset = 0; offset < patientIds.length; offset += 500) {
+						const batch = patientIds.slice(offset, offset + 500);
+						const patients = await frappe.db.get_list("Patient", {
+							fields: ["name", mobileField],
+							filters: { name: ["in", batch] },
+							limit: batch.length,
+						});
+						patients.forEach((patient) => { mobiles[patient.name] = patient[mobileField]; });
+					}
+					this.allRecords.forEach((record) => { record.mobile = record.mobile || mobiles[record.patient] || ""; });
 				} catch (error) {
 					console.warn("Could not load patient mobile numbers.", error);
 				}
@@ -264,6 +274,23 @@ class PatientAppointmentDashboard {
 		} catch (error) {
 			console.error("Could not load patient appointments.", error);
 			this.showPreview();
+		}
+	}
+
+	async loadAllAppointments() {
+		const pageSize = 500;
+		const records = [];
+		let start = 0;
+		while (true) {
+			const page = await frappe.db.get_list("Patient Appointment", {
+				fields: ["name", "patient_name", "patient", "practitioner_name", "practitioner", "appointment_date"],
+				order_by: "appointment_date desc, name desc",
+				start,
+				limit: pageSize,
+			});
+			records.push(...page);
+			if (page.length < pageSize) return records;
+			start += page.length;
 		}
 	}
 
@@ -296,7 +323,7 @@ class PatientAppointmentDashboard {
 		const rows = this.records.filter((r) => {
 			const doctor = r.practitioner_name || r.practitioner || __("Unassigned");
 			return (!this.selectedDoctor || doctor === this.selectedDoctor) && `${r.patient_name || ""} ${r.mobile || ""}`.toLowerCase().includes(query);
-		}).slice(0, 20);
+		});
 		this.page.main.find("[data-rows]").html(rows.length ? rows.map((r,i)=>`<tr class="pad-appointment-row" data-name="${frappe.utils.escape_html(r.name)}" tabindex="0" role="link" aria-label="${__("Open appointment for {0}", [frappe.utils.escape_html(r.patient_name || r.patient || "")])}"><td>${i+1}</td><td>${frappe.utils.escape_html(r.patient_name || r.patient || "—")}</td><td>${frappe.utils.escape_html(r.practitioner_name || r.practitioner || "—")}</td><td>${r.appointment_date ? frappe.datetime.str_to_user(r.appointment_date) : "—"}</td><td>${frappe.utils.escape_html(r.mobile || "—")}</td></tr>`).join("") : `<tr><td class="pad-empty" colspan="5">${__("No matching appointments found.")}</td></tr>`);
 	}
 }
