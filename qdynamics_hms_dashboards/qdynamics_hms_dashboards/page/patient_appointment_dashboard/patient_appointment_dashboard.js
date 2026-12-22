@@ -243,8 +243,13 @@ class PatientAppointmentDashboard {
 		try {
 		this.allRecords = await this.loadAllAppointments();
 			const patientIds = [...new Set(this.allRecords.map((record) => record.patient).filter(Boolean))];
-			const patientFields = frappe.get_meta("Patient")?.fields?.map((field) => field.fieldname) || [];
-			const mobileField = ["mobile", "mobile_no", "phone"].find((field) => patientFields.includes(field));
+			let mobileField = "mobile";
+			try {
+				const patientFields = frappe.get_meta("Patient")?.fields?.map((field) => field.fieldname) || [];
+				mobileField = ["mobile", "mobile_no", "phone"].find((field) => patientFields.includes(field)) || "mobile";
+			} catch (error) {
+				console.warn("Could not inspect Patient phone fields; trying the standard mobile field.", error);
+			}
 			if (patientIds.length && mobileField) {
 				try {
 					const mobiles = {};
@@ -284,7 +289,7 @@ class PatientAppointmentDashboard {
 		while (true) {
 			const page = await frappe.db.get_list("Patient Appointment", {
 				fields: ["name", "patient_name", "patient", "practitioner_name", "practitioner", "appointment_date"],
-				order_by: "appointment_date desc, name desc",
+				order_by: "appointment_date desc",
 				start,
 				limit: pageSize,
 			});
