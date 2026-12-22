@@ -232,10 +232,11 @@ class PatientAppointmentDashboard {
 		this.page.main.find("[data-total], [data-doctor-total]").text(formatted);
 	}
 
-	showPreview() {
+	showPreview(error) {
 		this.demo = true;
 		this.allRecords = [];
-		this.page.main.find("[data-notice]").text(__("Could not load appointment records. Check the browser console for details.")).prop("hidden", false);
+		const detail = error?.message || error?.exc || __("Unknown error");
+		this.page.main.find("[data-notice]").text(__("Could not load appointments: {0}", [detail])).prop("hidden", false);
 		this.filterRecords();
 	}
 
@@ -279,7 +280,7 @@ class PatientAppointmentDashboard {
 			}
 		} catch (error) {
 			console.error("Could not load patient appointments.", error);
-			this.showPreview();
+			this.showPreview(error);
 		}
 	}
 
@@ -288,12 +289,14 @@ class PatientAppointmentDashboard {
 		const records = [];
 		let start = 0;
 		while (true) {
-			const page = await frappe.db.get_list("Patient Appointment", {
+			const page = await frappe.xcall("frappe.desk.reportview.get_list", {
+				doctype: "Patient Appointment",
 				fields: ["name", "patient_name", "patient", "practitioner_name", "practitioner", "appointment_date"],
 				order_by: "appointment_date desc",
 				start,
 				limit: pageSize,
 			});
+			if (!Array.isArray(page)) throw new Error("The appointment list API did not return a list.");
 			records.push(...page);
 			if (page.length < pageSize) return records;
 			start += page.length;
