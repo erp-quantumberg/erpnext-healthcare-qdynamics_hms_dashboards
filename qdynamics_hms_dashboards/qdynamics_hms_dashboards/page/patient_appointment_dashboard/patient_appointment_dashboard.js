@@ -9,6 +9,8 @@ class PatientAppointmentDashboard {
 		this.records = [];
 		this.allRecords = [];
 		this.demo = false;
+		this.selectedDoctor = null;
+		this.totalForRange = 0;
 		this.startDate = frappe.datetime.get_today();
 		this.endDate = frappe.datetime.get_today();
 		this.addStyles();
@@ -60,7 +62,7 @@ class PatientAppointmentDashboard {
 			.pad-search { display:flex; align-items:center; gap:8px; min-height:46px; margin-bottom:10px; padding:4px 5px 4px 13px; border:1px solid var(--pad-line); border-radius:11px; background:var(--pad-card); color:#6a36d9; }
 			.pad-search > input { flex:1 1 180px; width:100%; min-width:130px; border:0; outline:0; color:var(--pad-ink); background:transparent; font:inherit; font-size:12px; }
 			.pad-inline-date { display:flex; flex:0 0 auto; align-items:center; gap:5px; height:36px; color:var(--pad-muted); font-size:10px; font-weight:650; line-height:36px; white-space:nowrap; }
-			.pad-inline-date input { position:relative; top:4px; box-sizing:border-box; width:126px; height:36px!important; min-height:36px!important; padding:0 7px; border:1px solid var(--pad-line); border-radius:7px; color:var(--pad-ink); background:var(--pad-card); font:inherit; font-size:10px; line-height:34px; color-scheme:light; }
+			.pad-inline-date input { box-sizing:border-box; width:126px; height:36px!important; min-height:36px!important; padding:0 7px; border:1px solid var(--pad-line); border-radius:7px; color:var(--pad-ink); background:var(--pad-card); font:inherit; font-size:10px; line-height:34px; color-scheme:light; }
 			.pad-search .pad-button { align-self:center; height:36px!important; min-height:36px!important; line-height:34px; }
 			@media(max-width:980px) { .pad-search { flex-wrap:wrap; } .pad-search > input { flex-basis:calc(100% - 30px); } .pad-inline-date { flex:1 1 auto; } .pad-inline-date input { width:100%; min-width:100px; } }
 			.pad-card { min-width:0; border:1px solid var(--pad-line); border-radius:12px; background:var(--pad-card); box-shadow:0 3px 12px #3520810b; }
@@ -81,14 +83,15 @@ class PatientAppointmentDashboard {
 			.pad-donut-label strong { display:block; font-size:20px; }
 			.pad-donut-label span { font-size:11px; }
 			.pad-legend { display:grid; gap:8px; color:var(--pad-ink); font-size:11px; }
-			.pad-legend div { display:flex; align-items:center; gap:8px; }
+			.pad-legend-item { display:flex; align-items:center; gap:8px; padding:3px 5px; border:0; border-radius:6px; color:inherit; background:transparent; text-align:left; font:inherit; cursor:pointer; }
+			.pad-legend-item:hover,.pad-legend-item.active { background:#f1edff; }
 			.pad-dot { width:10px; height:10px; border-radius:50%; background:#7134e8; }
 			.pad-dot.teal { background:#49c6b5; } .pad-dot.orange { background:#ffad50; }
 			.pad-table-card { padding:9px 10px 10px; }
-			.pad-table-wrap { overflow:auto; }
+			.pad-table-wrap { max-height:580px; overflow:auto; scrollbar-gutter:stable; }
 			.pad table { width:100%; min-width:650px; border-spacing:0; font-size:12px; }
 			.pad th,.pad td { height:24px; padding:3px 10px; border:1px solid #eeeafb; text-align:left; white-space:nowrap; }
-			.pad th { height:29px; background:#f1edff; font-weight:750; }
+			.pad th { position:sticky; top:0; z-index:2; height:29px; background:#f1edff; font-weight:750; }
 			.pad td:first-child,.pad th:first-child { width:44px; text-align:center; }
 			.pad-empty { padding:22px!important; text-align:center!important; color:var(--pad-muted); }
 			.pad-row-action { display:inline-grid; place-items:center; width:26px; height:22px; margin-right:5px; border:0; border-radius:8px; color:#682be0; background:#f1eaff; cursor:pointer; }
@@ -109,6 +112,7 @@ class PatientAppointmentDashboard {
 			html[data-theme="dark"] .pad td,html[data-theme="dark"] .pad th { border-color:#383047; }
 			html[data-theme="dark"] .pad .pad-donut::before { background:var(--pad-card); }
 			html[data-theme="dark"] .pad .pad-row-action { color:#d8c8ff; background:#30254c; }
+			html[data-theme="dark"] .pad .pad-legend-item:hover,html[data-theme="dark"] .pad .pad-legend-item.active { background:#30254c; }
 			html[data-theme="dark"] .pad .pad-user-menu { border-color:#383047; background:#1d1a25; }
 			html[data-theme="dark"] .pad .pad-user-menu button { color:#eeeaf7; }
 			html[data-theme="dark"] .pad .pad-user-menu button:hover { background:#302a3d; }
@@ -135,6 +139,13 @@ class PatientAppointmentDashboard {
 	bindEvents() {
 		this.page.main.on("input", ".pad-search input", () => this.renderRows());
 		this.page.main.on("click", '[data-action="apply-dates"]', () => this.applyDates());
+		this.page.main.on("click", ".pad-legend-item", (event) => {
+			const doctor = event.currentTarget.dataset.doctor;
+			this.selectedDoctor = this.selectedDoctor === doctor ? null : doctor;
+			this.renderDoctors();
+			this.renderRows();
+			this.updateTotals(this.totalForRange);
+		});
 		this.page.main.on("click", "[data-profile-toggle]", (event) => {
 			event.stopPropagation();
 			const menu = this.page.main.find("[data-profile-menu]");
@@ -175,6 +186,7 @@ class PatientAppointmentDashboard {
 		}
 		this.startDate = start;
 		this.endDate = end;
+		this.selectedDoctor = null;
 		this.filterRecords();
 		if (this.demo) return;
 		try {
@@ -197,7 +209,11 @@ class PatientAppointmentDashboard {
 	}
 
 	updateTotals(count) {
-		const formatted = Number(count || 0).toLocaleString();
+		this.totalForRange = Number(count || 0);
+		const selectedCount = this.selectedDoctor
+			? this.records.filter((record) => (record.practitioner_name || record.practitioner || __("Unassigned")) === this.selectedDoctor).length
+			: this.totalForRange;
+		const formatted = selectedCount.toLocaleString();
 		this.page.main.find("[data-total], [data-doctor-total]").text(formatted);
 	}
 
@@ -245,12 +261,23 @@ class PatientAppointmentDashboard {
 		this.records.forEach((r) => { const name = r.practitioner_name || r.practitioner || __("Unassigned"); groups[name] = (groups[name] || 0) + 1; });
 		const top = Object.entries(groups).sort((a,b)=>b[1]-a[1]).slice(0,3);
 		const colors = ["", "teal", "orange"];
-		this.page.main.find("[data-legend]").html(top.length ? top.map(([name,count],i)=>`<div><span class="pad-dot ${colors[i]}"></span><span>${frappe.utils.escape_html(name)} (${Math.round(count / Math.max(1,this.records.length) * 100)}%)</span></div>`).join("") : `<span>${__("No appointments")}</span>`);
+		const colorValues = ["#7134e8", "#49c6b5", "#ffad50"];
+		let offset = 0;
+		const segments = top.map(([, count], index) => {
+			const start = offset;
+			offset += count / Math.max(1, this.records.length) * 100;
+			return `${colorValues[index]} ${start}% ${offset}%`;
+		});
+		this.page.main.find(".pad-donut").css("background", segments.length ? `conic-gradient(${segments.join(",")})` : "conic-gradient(#e8e4f1 0 100%)");
+		this.page.main.find("[data-legend]").html(top.length ? top.map(([name,count],i)=>`<button type="button" class="pad-legend-item ${this.selectedDoctor === name ? "active" : ""}" data-doctor="${frappe.utils.escape_html(name)}" aria-pressed="${this.selectedDoctor === name}"><span class="pad-dot ${colors[i]}"></span><span>${frappe.utils.escape_html(name)} (${Math.round(count / Math.max(1,this.records.length) * 100)}%)</span></button>`).join("") : `<span>${__("No appointments")}</span>`);
 	}
 
 	renderRows() {
 		const query = (this.page.main.find(".pad-search input").val() || "").toLowerCase();
-		const rows = this.records.filter((r) => `${r.patient_name || ""} ${r.mobile || ""}`.toLowerCase().includes(query)).slice(0, 50);
+		const rows = this.records.filter((r) => {
+			const doctor = r.practitioner_name || r.practitioner || __("Unassigned");
+			return (!this.selectedDoctor || doctor === this.selectedDoctor) && `${r.patient_name || ""} ${r.mobile || ""}`.toLowerCase().includes(query);
+		}).slice(0, 20);
 		this.page.main.find("[data-rows]").html(rows.length ? rows.map((r,i)=>`<tr><td>${i+1}</td><td>${frappe.utils.escape_html(r.patient_name || r.patient || "—")}</td><td>${frappe.utils.escape_html(r.practitioner_name || r.practitioner || "—")}</td><td>${r.appointment_date ? frappe.datetime.str_to_user(r.appointment_date) : "—"}</td><td>${frappe.utils.escape_html(r.mobile || "—")}</td><td><button class="pad-row-action" ${this.demo ? "disabled" : `data-name="${frappe.utils.escape_html(r.name)}"`} title="${__("View appointment")}" aria-label="${__("View appointment")}">◉</button><button class="pad-row-action" ${this.demo ? "disabled" : `data-name="${frappe.utils.escape_html(r.name)}"`} title="${__("Edit appointment")}" aria-label="${__("Edit appointment")}">✎</button></td></tr>`).join("") : `<tr><td class="pad-empty" colspan="6">${__("No matching appointments found.")}</td></tr>`);
 	}
 }
