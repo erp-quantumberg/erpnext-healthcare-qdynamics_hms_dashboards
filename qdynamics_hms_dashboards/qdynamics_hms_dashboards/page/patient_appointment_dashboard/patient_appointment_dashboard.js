@@ -285,11 +285,12 @@ class PatientAppointmentDashboard {
 	}
 
 	async loadAllAppointments() {
-		const pageSize = 100;
+		const pageSize = 500;
 		const records = [];
 		let start = 0;
 		while (true) {
-			const page = await frappe.db.get_list("Patient Appointment", {
+			const page = await frappe.xcall("frappe.desk.reportview.get_list", {
+				doctype: "Patient Appointment",
 				fields: ["name", "patient_name", "patient", "practitioner_name", "practitioner", "appointment_date"],
 				order_by: "appointment_date desc",
 				start,
